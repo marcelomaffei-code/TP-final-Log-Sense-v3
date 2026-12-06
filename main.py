@@ -1,5 +1,6 @@
 import csv
 
+from datetime import datetime
 from arbol.bplus_tree import BPlusTree
 from dominio.log_entry import COLUMNAS_CSV
 from parser.log_parser import LogParser, normalizar_timestamp
@@ -81,32 +82,65 @@ def buscar_timestamp(arbol):
     return resultados
 
 def buscar_rango(arbol):
+    print("  Ingrese fechas como 2026-01-10 o timestamps completos")
+    print("  como 2026-01-10T08:00:00Z. Enter vacio para volver.")
+ 
     valor_desde = input("Desde: ").strip()
-    valor_hasta = input("Hasta: ").strip()
-    desde, motivo_desde = obtener_timestamp(valor_desde)
-
+ 
+    if valor_desde == "":
+        return []
+ 
+    desde = normalizar_limite(valor_desde, es_inicio=True)
+ 
     if desde is None:
-        print("Timestamp inicial invalido.")
-        print(motivo_desde)
         return []
-
-    hasta, motivo_hasta = obtener_timestamp(valor_hasta)
-
+ 
+    valor_hasta = input("Hasta: ").strip()
+ 
+    if valor_hasta == "":
+        return []
+ 
+    hasta = normalizar_limite(valor_hasta, es_inicio=False)
+ 
     if hasta is None:
-        print("Timestamp final invalido.")
-        print(motivo_hasta)
         return []
-
+ 
     if desde > hasta:
         print(
             "El instante inicial no puede ser "
             "posterior al instante final."
         )
         return []
-
+ 
     resultados = arbol.range_search(desde, hasta)
+ 
     mostrar_resultados(resultados)
+ 
     return resultados
+
+def normalizar_limite(valor, es_inicio):
+    """
+    Acepta fecha sola (se expande al inicio o fin del dia)
+    o timestamp completo.
+    """
+    if len(valor) == 10 and valor[4] == "-" and valor[7] == "-":
+        try:
+            fecha = datetime.strptime(valor, "%Y-%m-%d")
+        except ValueError:
+            print("Fecha invalida. Use el formato AAAA-MM-DD.")
+            return None
+ 
+        if es_inicio:
+            return fecha.strftime("%Y-%m-%dT00:00:00Z")
+        return fecha.strftime("%Y-%m-%dT23:59:59Z")
+ 
+    timestamp, motivo = obtener_timestamp(valor)
+ 
+    if timestamp is None:
+        print(motivo)
+        return None
+ 
+    return timestamp    
 
 def obtener_timestamp(valor):
     try:

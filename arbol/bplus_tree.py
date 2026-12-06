@@ -31,9 +31,7 @@ class BPlusTree:
         return len(self._huellas)
 
     def insert(self, registro):
-        """
-        Inserta un registro cuando su huella no existe.
-
+        """Inserta un registro cuando su huella no existe.
         Devuelve True si el registro fue insertado y False
         si fue descartado por duplicado.
         """
@@ -70,9 +68,7 @@ class BPlusTree:
         return True
 
     def search(self, timestamp):
-        """
-        Busca los registros asociados a un timestamp.
-
+        """ Busca los registros asociados a un timestamp.
         Devuelve una lista vacia cuando no existen coincidencias.
         """
         hoja = self._buscar_hoja(timestamp)
@@ -83,9 +79,7 @@ class BPlusTree:
         return hoja.find_exact(timestamp)
 
     def range_search(self, desde, hasta):
-        """
-        Devuelve los registros del intervalo inclusivo.
-
+        """Devuelve los registros del intervalo inclusivo.
         La interfaz debe validar el intervalo antes de llamar
         a este metodo. La comprobacion se repite por seguridad.
         """
@@ -122,9 +116,7 @@ class BPlusTree:
         return resultado
 
     def altura(self):
-        """
-        Devuelve la cantidad de niveles del arbol.
-
+        """ Devuelve la cantidad de niveles del arbol.
         Un arbol cuya raiz es una hoja tiene altura uno.
         """
         altura_actual = 1
@@ -148,9 +140,7 @@ class BPlusTree:
         return self._raiz.cantidad_claves() == 0
 
     def validar_estructura(self):
-        """
-        Verifica las invariantes principales del Arbol B+.
-
+        """ Verifica las invariantes principales del Arbol B+.
         Comprueba claves, ocupaciones, separadores, profundidad,
         enlaces entre hojas, ciclos y huellas.
         """
@@ -176,9 +166,7 @@ class BPlusTree:
         return valido
 
     def save(self, ruta):
-        """
-        Guarda el snapshot completo en un archivo temporal.
-
+        """ Guarda el snapshot completo en un archivo temporal.
         Devuelve:
             (True, None) si finaliza correctamente.
             (False, motivo) si ocurre un error.
@@ -217,9 +205,7 @@ class BPlusTree:
             return False, str(error)
 
     def load(self, ruta):
-        """
-        Recupera y valida un snapshot antes de aplicarlo.
-
+        """ Recupera y valida un snapshot antes de aplicarlo.
         Si el archivo no existe, inicializa un arbol vacio.
         Un estado invalido no sustituye al estado vigente.
         """
@@ -298,9 +284,7 @@ class BPlusTree:
         nodo_derecho,
         camino
     ):
-        """
-        Propaga una division hacia los niveles superiores.
-
+        """ Propaga una division hacia los niveles superiores.
         Si no quedan padres en el camino, crea una nueva raiz.
         """
         propagando = True
@@ -342,9 +326,7 @@ class BPlusTree:
         hojas,
         visitados
     ):
-        """
-        Valida recursivamente un nodo.
-
+        """ Valida recursivamente un nodo.
         Devuelve una tupla con:
         valido, minimo, maximo y profundidad de las hojas.
         """
@@ -565,9 +547,7 @@ class BPlusTree:
         return valido
 
     def _validar_huellas(self, hojas):
-        """
-        Comprueba que las huellas coincidan con los registros.
-
+        """ Comprueba que las huellas coincidan con los registros.
         Tambien detecta dos registros con la misma huella.
         """
         huellas_encontradas = set()
@@ -664,3 +644,24 @@ class BPlusTree:
                 return False
 
         return True
+
+    def contar_nodos(self):
+        """
+        Devuelve la cantidad total de nodos del arbol
+        (internos + hojas).
+        """
+        def contar(nodo):
+            if isinstance(nodo, LeafNode):
+                return 1
+            return 1 + sum(contar(hijo) for hijo in nodo.hijos)
+    
+        return contar(self._raiz)
+
+    def contar_hojas(self):
+        """Devuelve la cantidad de hojas del arbol."""
+        def contar(nodo):
+            if isinstance(nodo, LeafNode):
+                return 1
+            return sum(contar(hijo) for hijo in nodo.hijos)
+    
+        return contar(self._raiz)

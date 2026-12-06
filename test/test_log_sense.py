@@ -3,6 +3,10 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import contextlib
+import csv
+import io
+import re
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -18,15 +22,13 @@ from parser.log_parser import LogParser
 
 TS = "2026-01-10T08:00:00Z"
 
-
 def browser(ts=TS, **kw):
     args = dict(timestamp=ts, origen="Browser", navegador="Chrome",
                 metodo_http="GET", endpoint="/home", codigo_estado=200,
                 tiempo_respuesta=120.0, session_id="s1")
     args.update(kw)
     return BrowserLog(**args)
- 
- 
+  
 def api(ts=TS, **kw):
     args = dict(timestamp=ts, origen="API", servicio="API_V1",
                 metodo_http="GET", endpoint="/users", codigo_estado=200,
@@ -34,13 +36,11 @@ def api(ts=TS, **kw):
     args.update(kw)
     return ApiLog(**args)
  
- 
 def alert(ts=TS, **kw):
     args = dict(timestamp=ts, origen="Alert", servicio="PAGOS",
                 severidad="INFO", mensaje="ok", host="h1")
     args.update(kw)
     return AlertLog(**args)
- 
  
 def audit(ts=TS, **kw):
     args = dict(timestamp=ts, origen="Audit", usuario="u1",
@@ -48,13 +48,11 @@ def audit(ts=TS, **kw):
     args.update(kw)
     return AuditLog(**args)
 
-
 def timestamps(n, base="2026-01-10T08:00:00Z"):
     from datetime import datetime, timedelta
     t0 = datetime.strptime(base, "%Y-%m-%dT%H:%M:%SZ")
     return [(t0 + timedelta(seconds=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
             for i in range(n)]
-
 
 class TestModelo(unittest.TestCase):
     def test_logentry_abstracta(self):
@@ -82,7 +80,6 @@ class TestModelo(unittest.TestCase):
         for reg in (browser(), api(), alert(), audit()):
             fila = reg.a_fila()
             self.assertEqual(len(fila), len(COLUMNAS_CSV))
-
 
 class TestParser(unittest.TestCase):
     def setUp(self):
@@ -138,7 +135,6 @@ class TestParser(unittest.TestCase):
     def test_cantidad_columnas(self):
         reg, _ = self.p.parse("BROWSER,2026-01-10T08:00:00Z,Chrome,GET,/h,200,10")
         self.assertIsNone(reg)
-
 
 class TestLeafNode(unittest.TestCase):
     def setUp(self):
@@ -217,7 +213,6 @@ class TestInternalNode(unittest.TestCase):
         self.assertEqual(der.claves, ["k4"])
         self.assertEqual(der.hijos, hijos[3:])
 
-
 class TestBPlusTree(unittest.TestCase):
     def setUp(self):
         self.tree = BPlusTree()
@@ -258,7 +253,6 @@ class TestBPlusTree(unittest.TestCase):
         self.assertTrue(self.tree.esta_vacio())
         self.tree.insert(browser())
         self.assertFalse(self.tree.esta_vacio())
-
 
 class TestPersistencia(unittest.TestCase):
     def setUp(self):
@@ -325,7 +319,6 @@ class TestPersistencia(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(len(nuevo.range_search(ts[0], ts[-1])), 10)
 
-
 class TestIntegracion(unittest.TestCase):
     def test_flujo_parser_arbol(self):
         p = LogParser()
@@ -368,6 +361,185 @@ class TestIntegracion(unittest.TestCase):
         self.assertEqual(len(tree.range_search(
             "2026-01-10T00:00:00Z", "2026-01-10T23:59:59Z")), 2)
 
+class TestCasosCP(unittest.TestCase):
+    """Casos de prueba trazables del Anexo A (CP-05 a CP-24)."""
+ 
+    # ---------------------------------------------------------
+    # CP-05: lote mixto (validos + invalidos + duplicados)
+    # ---------------------------------------------------------
+    def test_cp05_lote_mixto(self):
+        import main
+        contenido = (
+            "API,2026-01-10T08:00:00Z,pagos,GET,/u,200,5,t1,ok\n"
+            "API,2026-01-10T08:00:00Z,pagos,GET,/u,200,5,t1,ok\n"  # dup
+            "BROWSER,2026-01-10 08:00:01,Chrome,GET,/h,200,10,s1\n"
+            "BROWSER,no-es-fecha,Chrome,GET,/h,200,10,s1\n"       # invalido
+            "LINEA ROTA SIN FORMATO\n"                            # invalido
+        )
+        ruta = os.path.join(tempfile.gettempdir(), "lote_cp05.csv")
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(contenido)
+ 
+        arbol = BPlusTree()
+        salida = io.StringIO()
+        try:
+            with patch("builtins.input", return_value=ruta), \
+                    contextlib.redirect_stdout(salida):
+                main.cargar_archivo(arbol, LogParser())
+        finally:
+            os.remove(ruta)
+ 
+        texto = salida.getvalue()
+        self.assertIn("Validos:     2", texto)
+        self.assertIn("Invalidos:   2", texto)
+        self.assertIn("Duplicados:  1", texto)
+        self.assertEqual(arbol.duplicados, 1)
+ 
+    # ---------------------------------------------------------
+    # CP-13 y CP-14: division interna y cambio de raiz
+    # ---------------------------------------------------------
+    def test_cp13_division_interna(self):
+        # con ~200 timestamps unicos el arbol alcanza altura >= 3,
+        # lo que implica que nodos internos se dividieron
+        arbol = BPlusTree()
+        ts = timestamps(200, base="2026-01-01T00:00:00Z")
+        for i, t in enumerate(ts):
+            arbol.insert(api(ts=t, trace_id=f"t{i}"))
+        self.assertGreaterEqual(arbol.altura(), 3)
+        self.assertTrue(arbol.validar_estructura())
+        self.assertEqual(len(arbol.range_search(ts[0], ts[-1])), 200)
+ 
+    def test_cp14_cambio_de_raiz(self):
+        # raiz hoja -> raiz interna al primer desborde
+        arbol = BPlusTree()
+        self.assertIsInstance(arbol.raiz, LeafNode)
+        self.assertEqual(arbol.altura(), 1)
+        ts = timestamps(4)
+        for t in ts:
+            arbol.insert(browser(ts=t, session_id=t))
+        self.assertIsInstance(arbol.raiz, InternalNode)
+        self.assertEqual(arbol.altura(), 2)
+        arbol.validar_estructura()
+ 
+    # ---------------------------------------------------------
+    # CP-15/16 ya cubiertos en TestBPlusTree; CP-19 intervalo
+    # invertido lo rechaza la interfaz antes de llamar al arbol
+    # ---------------------------------------------------------
+    def test_cp19_intervalo_invertido(self):
+        import main
+        arbol = BPlusTree()
+        arbol.insert(browser())
+        with patch("builtins.input",
+                   side_effect=["2026-01-10T10:00:00Z",
+                                "2026-01-10T09:00:00Z"]):
+            resultado = main.buscar_rango(arbol)
+        self.assertEqual(resultado, [])
+ 
+    # ---------------------------------------------------------
+    # CP-20: paginacion en bloques de 50
+    # ---------------------------------------------------------
+    def test_cp20_paginacion(self):
+        import main
+        ts = timestamps(120, base="2026-01-01T00:00:00Z")
+        resultados = [api(ts=t, trace_id=f"t{i}") for i, t in enumerate(ts)]
+        salida = io.StringIO()
+        with patch("builtins.input", return_value="2"), \
+                contextlib.redirect_stdout(salida):
+            main.paginar_resultados(resultados)
+        texto = salida.getvalue()
+        self.assertIn("Pagina 2 de 3", texto)
+ 
+    # ---------------------------------------------------------
+    # CP-21: exportacion CSV con encabezado y orden temporal
+    # ---------------------------------------------------------
+    def test_cp21_exportar_csv(self):
+        import main
+        ts = timestamps(5, base="2026-01-10T08:00:00Z")
+        resultados = [browser(ts=t, session_id=f"s{i}") for i, t in enumerate(ts)]
+        ruta = os.path.join(tempfile.gettempdir(), "salida_cp21.csv")
+        try:
+            with patch("builtins.input", return_value=ruta), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                main.exportar_csv(resultados)
+            with open(ruta, newline="", encoding="utf-8") as f:
+                filas = list(csv.reader(f))
+            self.assertEqual(filas[0], list(COLUMNAS_CSV))
+            self.assertEqual(len(filas), 6)  # encabezado + 5
+            marcas = [fila[0] for fila in filas[1:]]
+            self.assertEqual(marcas, sorted(marcas))
+        finally:
+            try:
+                os.remove(ruta)
+            except OSError:
+                pass
+ 
+    # ---------------------------------------------------------
+    # CP-22: reporte por servicio
+    # ---------------------------------------------------------
+    def test_cp22_reporte_por_servicio(self):
+        import main
+        ts = timestamps(4, base="2026-01-10T08:00:00Z")
+        resultados = [
+            api(ts=ts[0], servicio="PAGOS", codigo_estado=500,
+                trace_id="a", mensaje="falla db"),
+            api(ts=ts[1], servicio="PAGOS", codigo_estado=500,
+                trace_id="b", mensaje="falla db"),
+            api(ts=ts[2], servicio="PAGOS", codigo_estado=200,
+                trace_id="c", mensaje="ok"),
+            alert(ts=ts[3], servicio="MONITOREO", severidad="ERROR",
+                  mensaje="cpu", host="h1"),
+        ]
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            main.reporte_por_servicio(resultados)
+        texto = salida.getvalue()
+        self.assertIn("REPORTE POR SERVICIO", texto)
+        self.assertIn("PAGOS", texto)
+        self.assertIn("MONITOREO", texto)
+        # PAGOS: 3 eventos, 2 errores -> 66.67%
+        self.assertIn("66.67", texto)
+ 
+    # ---------------------------------------------------------
+    # CP-23: corte de control diario (sin reordenar)
+    # ---------------------------------------------------------
+    def test_cp23_corte_diario(self):
+        import main
+        resultados = [
+            audit(ts="2026-01-10T08:00:00Z", usuario="u1"),
+            api(ts="2026-01-10T09:00:00Z", trace_id="a"),
+            audit(ts="2026-01-11T08:00:00Z", usuario="u2"),
+        ]
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            main.corte_control_diario(resultados)
+        texto = salida.getvalue()
+        self.assertEqual(texto.count("Fecha:"), 2)
+        self.assertIn("2026-01-10", texto)
+        self.assertIn("2026-01-11", texto)
+ 
+    # ---------------------------------------------------------
+    # CP-24: errores recurrentes (top 5 por firma)
+    # ---------------------------------------------------------
+    def test_cp24_errores_recurrentes(self):
+        import main
+        arbol = BPlusTree()
+        ts = timestamps(4, base="2026-01-10T08:00:00Z")
+        # mismo error, trace_id y timestamp distintos -> misma firma
+        for i, t in enumerate(ts[:3]):
+            arbol.insert(api(ts=t, servicio="PAGOS", codigo_estado=500,
+                             endpoint="/users", mensaje="falla db",
+                             trace_id=f"trace-{i}"))
+        arbol.insert(api(ts=ts[3], servicio="PAGOS", codigo_estado=200,
+                         endpoint="/users", mensaje="ok", trace_id="ok"))
+        salida = io.StringIO()
+        with patch("builtins.input",
+                   side_effect=["2026-01-10T00:00:00Z",
+                                "2026-01-10T23:59:59Z"]), \
+                contextlib.redirect_stdout(salida):
+            main.errores_recurrentes(arbol)
+        texto = salida.getvalue()
+        self.assertIn("TOP 5 DE ERRORES RECURRENTES", texto)
+        self.assertIn("Cantidad: 3", texto)  # los 3 errores agrupan
 
 if __name__ == "__main__":
     unittest.main()

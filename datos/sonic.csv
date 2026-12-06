@@ -1,0 +1,2 @@
+timestamp,origen,servicio,navegador,metodo_http,endpoint,codigo_estado,tiempo_respuesta,latencia,session_id,trace_id,severidad,mensaje,host,usuario,accion,objetivo,direccion_ip
+2026-01-10T08:00:01Z,Browser,,Chrome,GET,/home,200,120.0,,sess-001,,,,,,,,

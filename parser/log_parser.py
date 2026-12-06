@@ -7,14 +7,11 @@ from dominio.api_log import ApiLog
 from dominio.audit_log import AuditLog
 from dominio.browser_log import BrowserLog
 
-
 class LogParser:
     """Interpreta, valida y normaliza una linea de entrada."""
 
     def parse(self, linea):
-        """
-        Convierte una linea en un objeto LogEntry concreto.
-
+        """  Convierte una linea en un objeto LogEntry concreto.
         Devuelve:
             (registro, None) cuando la linea es valida.
             (None, motivo) cuando la linea debe rechazarse.
@@ -216,7 +213,6 @@ class LogParser:
 
             indice += 1
 
-
 def limpiar_texto(valor):
     """Elimina espacios exteriores y unifica espacios consecutivos."""
     texto = valor.strip()
@@ -239,7 +235,6 @@ def limpiar_texto(valor):
         indice += 1
 
     return resultado
-
 
 def normalizar_timestamp(valor):
     """Convierte una fecha admitida al formato ISO 8601 del sistema."""
@@ -267,7 +262,6 @@ def normalizar_timestamp(valor):
         raise ValueError("El timestamp es invalido.")
 
     return fecha.strftime("%Y-%m-%dT%H:%M:%SZ")
-
 
 def normalizar_servicio(valor):
     """
@@ -298,7 +292,6 @@ def normalizar_servicio(valor):
         raise ValueError("El servicio es obligatorio.")
 
     return resultado
-
 
 def normalizar_severidad(valor):
     """Reduce las variantes al conjunto de severidades admitidas."""
@@ -334,7 +327,6 @@ def normalizar_severidad(valor):
 
     return severidad
 
-
 def normalizar_metodo_http(valor):
     """Limpia el metodo HTTP y lo convierte a mayusculas."""
     metodo = limpiar_texto(valor).upper()
@@ -343,7 +335,6 @@ def normalizar_metodo_http(valor):
         raise ValueError("El metodo HTTP es obligatorio.")
 
     return metodo
-
 
 def convertir_entero(valor, nombre_campo):
     """Convierte un campo textual a entero."""
@@ -354,7 +345,6 @@ def convertir_entero(valor, nombre_campo):
         raise ValueError(mensaje)
 
     return numero
-
 
 def convertir_numero(valor, nombre_campo):
     """Convierte un campo textual a numero real finito."""
@@ -374,14 +364,12 @@ def convertir_numero(valor, nombre_campo):
 
     return numero
 
-
 def validar_codigo_estado(codigo_estado):
     """Valida el rango general de un codigo de estado HTTP."""
     if codigo_estado < 100 or codigo_estado > 599:
         raise ValueError(
             "El codigo de estado debe estar entre 100 y 599."
         )
-
 
 def validar_numero_no_negativo(numero, nombre_campo):
     """Rechaza tiempos y latencias negativos."""

@@ -1,0 +1,15 @@
+BROWSER,2026-01-10 08:00:01,Chrome,GET,/home,200,120,sess-001
+BROWSER,2026-01-10 08:00:05,Firefox,POST,/login,401,340,sess-002
+API,2026-01-10T08:01:00Z,api-v1,GET,/users,200,55,trace-aaa,consulta usuarios
+API,2026-01-10T08:01:30Z,API_V1,POST,/users,500,812,trace-bbb,error interno db
+ALERT,2026-01-10 08:02:00,pagos,CRITICAL,caida del servicio,host-01
+ALERT,2026-01-10 08:03:00,Pagos,warning,latencia elevada,host-02
+AUDIT,2026-01-10T08:04:00Z,maria.garcia,LOGIN,app-web,10.0.0.5
+AUDIT,2026-01-10T08:05:00Z,admin,DELETE,/tmp/logs,10.0.0.1
+BROWSER,2026-01-10 08:00:01,Chrome,GET,/home,200,120,sess-001
+LINEA ROTA SIN FORMATO
+API,fecha-invalida,api-v1,GET,/users,200,55,trace-ccc,x
+BROWSER,2026-01-10 08:10:00,Safari,GET,/status,503,900,sess-009
+API,2026-01-11T09:00:00Z,Api V1,GET,/health,200,12,trace-ddd,ok
+ALERT,2026-01-11 09:30:00,monitoreo,ERROR,cpu al 100%,host-03
+AUDIT,2026-01-11T10:00:00Z,juan.perez,EXPORT,reportes,10.0.0.7
