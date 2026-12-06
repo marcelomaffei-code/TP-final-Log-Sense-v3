@@ -4,10 +4,8 @@ from arbol.bplus_tree import BPlusTree
 from dominio.log_entry import COLUMNAS_CSV
 from parser.log_parser import LogParser, normalizar_timestamp
 
-
 RUTA_ESTADO = "logs.db"
 TAMANIO_PAGINA = 50
-
 
 def mostrar_menu():
     print()
@@ -25,10 +23,8 @@ def mostrar_menu():
     print("9. Salir")
     print("========================================")
 
-
 def cargar_archivo(arbol, parser):
     ruta = input("Ruta del archivo: ").strip()
-
     validos = 0
     invalidos = 0
     duplicados = 0
@@ -36,16 +32,13 @@ def cargar_archivo(arbol, parser):
 
     try:
         archivo = open(ruta, "r", encoding="utf-8")
-
         try:
             for linea in archivo:
                 numero_linea += 1
-
                 registro, motivo = parser.parse(linea)
 
                 if registro is None:
                     invalidos += 1
-
                     print(
                         "Linea "
                         + str(numero_linea)
@@ -75,10 +68,8 @@ def cargar_archivo(arbol, parser):
     print("Invalidos:   " + str(invalidos))
     print("Duplicados:  " + str(duplicados))
 
-
 def buscar_timestamp(arbol):
     valor = input("Timestamp: ").strip()
-
     timestamp, motivo = obtener_timestamp(valor)
 
     if timestamp is None:
@@ -86,16 +77,12 @@ def buscar_timestamp(arbol):
         return []
 
     resultados = arbol.search(timestamp)
-
     mostrar_resultados(resultados)
-
     return resultados
-
 
 def buscar_rango(arbol):
     valor_desde = input("Desde: ").strip()
     valor_hasta = input("Hasta: ").strip()
-
     desde, motivo_desde = obtener_timestamp(valor_desde)
 
     if desde is None:
@@ -118,11 +105,8 @@ def buscar_rango(arbol):
         return []
 
     resultados = arbol.range_search(desde, hasta)
-
     mostrar_resultados(resultados)
-
     return resultados
-
 
 def obtener_timestamp(valor):
     try:
@@ -131,16 +115,13 @@ def obtener_timestamp(valor):
     except ValueError as error:
         return None, str(error)
 
-
 def mostrar_resultados(resultados):
     if len(resultados) == 0:
         print("No se encontraron registros.")
         return
- 
     print()
     print("Cantidad de registros: " + str(len(resultados)))
     print()
- 
     indice = 0
     mostrados = 0
  
@@ -155,7 +136,6 @@ def mostrar_resultados(resultados):
             + str(len(resultados) - TAMANIO_PAGINA)
             + " registros mas. Use la opcion 4 para paginar."
         )
-
 
 def mostrar_registro(registro, numero):
     print(
@@ -183,7 +163,6 @@ def paginar_resultados(resultados):
         "Paginas disponibles: "
         + str(cantidad_paginas)
     )
-
     valor = input("Pagina: ").strip()
 
     try:
@@ -210,7 +189,6 @@ def paginar_resultados(resultados):
         + str(cantidad_paginas)
     )
     print()
-
     indice = inicio
 
     while indice < fin:
@@ -219,7 +197,6 @@ def paginar_resultados(resultados):
             indice + 1
         )
         indice += 1
-
 
 def exportar_csv(resultados):
     if len(resultados) == 0:
@@ -263,7 +240,6 @@ def exportar_csv(resultados):
 
     print("Exportacion completada.")
 
-
 def mostrar_menu_reportes():
     print()
     print("REPORTES")
@@ -271,7 +247,6 @@ def mostrar_menu_reportes():
     print("2. Corte de control diario")
     print("3. Errores recurrentes")
     print("4. Volver")
-
 
 def generar_reportes(arbol, resultados):
     mostrar_menu_reportes()
@@ -289,7 +264,6 @@ def generar_reportes(arbol, resultados):
     else:
         print("Opcion de reporte invalida.")
 
-
 def reporte_por_servicio(resultados):
     if len(resultados) == 0:
         print("No hay resultados para generar el reporte.")
@@ -299,7 +273,6 @@ def reporte_por_servicio(resultados):
     cantidad_eventos = []
     cantidad_errores = []
     ultimo_error = []
-
     indice = 0
 
     while indice < len(resultados):
@@ -333,9 +306,7 @@ def reporte_por_servicio(resultados):
     print()
     print("REPORTE POR SERVICIO")
     print("--------------------")
-
     indice = 0
-
     while indice < len(servicios):
         porcentaje = (
             cantidad_errores[indice]
@@ -369,11 +340,8 @@ def reporte_por_servicio(resultados):
 
         indice += 1
 
-
 def obtener_servicio(registro):
-    """
-    Obtiene el servicio utilizando el esquema CSV comun.
-
+    """ Obtiene el servicio utilizando el esquema CSV comun.
     La posicion 2 corresponde a la columna servicio.
     """
     fila = registro.a_fila()
@@ -384,24 +352,20 @@ def obtener_servicio(registro):
 
     return servicio
 
-
 def corte_control_diario(resultados):
     if len(resultados) == 0:
         print("No hay resultados para generar el reporte.")
         return
 
     fecha_actual = None
-
     browser = 0
     api = 0
     alert = 0
     audit = 0
-
     info = 0
     warning = 0
     error = 0
     critical = 0
-
     indice = 0
 
     while indice < len(resultados):
@@ -473,7 +437,6 @@ def corte_control_diario(resultados):
         critical
     )
 
-
 def mostrar_corte_diario(
     fecha,
     browser,
@@ -506,13 +469,11 @@ def errores_recurrentes(arbol):
     valor_hasta = input("Hasta: ").strip()
 
     desde, motivo_desde = obtener_timestamp(valor_desde)
-
     if desde is None:
         print(motivo_desde)
         return
 
     hasta, motivo_hasta = obtener_timestamp(valor_hasta)
-
     if hasta is None:
         print(motivo_hasta)
         return
@@ -618,16 +579,13 @@ def construir_firma_error(registro):
  
     return firma
 
-
 def seleccionar_top_cinco(
     firmas,
     cantidades,
     primeras,
     ultimas
 ):
-    """
-    Selecciona hasta cinco posiciones con mayor cantidad.
-
+    """ Selecciona hasta cinco posiciones con mayor cantidad.
     La seleccion se realiza manualmente sin sort ni sorted.
     """
     seleccionados = []
@@ -666,14 +624,10 @@ def seleccionar_top_cinco(
                     mejor_posicion = indice
 
             indice += 1
-
         if mejor_posicion != -1:
             seleccionados.append(mejor_posicion)
-
         cantidad_seleccionada += 1
-
     return seleccionados
-
 
 def buscar_valor(valores, buscado):
     """Busca manualmente un valor y devuelve su posicion."""
@@ -683,11 +637,8 @@ def buscar_valor(valores, buscado):
     while indice < len(valores) and posicion == -1:
         if valores[indice] == buscado:
             posicion = indice
-
         indice += 1
-
     return posicion
-
 
 def guardar_estado(arbol):
     correcto, motivo = arbol.save(RUTA_ESTADO)
@@ -698,7 +649,6 @@ def guardar_estado(arbol):
         print("No se pudo guardar el estado.")
         print(str(motivo))
 
-
 def recuperar_estado(arbol):
     correcto, motivo = arbol.load(RUTA_ESTADO)
 
@@ -708,12 +658,10 @@ def recuperar_estado(arbol):
         print("No se pudo recuperar el estado.")
         print(str(motivo))
 
-
 def ejecutar():
     arbol = BPlusTree()
     parser = LogParser()
     ultimos_resultados = []
-
     correcto, motivo = arbol.load(RUTA_ESTADO)
 
     if correcto:
@@ -765,9 +713,7 @@ def ejecutar():
 
         else:
             print("Opcion invalida.")
-
     print("Log Sense finalizado.")
-
 
 if __name__ == "__main__":
     ejecutar()
