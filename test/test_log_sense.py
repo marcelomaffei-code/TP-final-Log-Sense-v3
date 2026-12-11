@@ -2,11 +2,11 @@ import os
 import sys
 import tempfile
 import unittest
+import pickle
 from unittest.mock import patch
 import contextlib
 import csv
 import io
-import re
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -160,26 +160,24 @@ class TestLeafNode(unittest.TestCase):
         self.assertEqual(len(self.hoja.find_range(ts[1], ts[3])), 3)
         self.assertEqual(self.hoja.find_range(ts[4], ts[0]), [])
 
-def test_split(self):
-    ts = timestamps(4)
-    for i, t in enumerate(ts):
-        self.hoja.insert_record(api(ts=t, trace_id=f"t{i}"))
-    self.assertTrue(self.hoja.esta_desbordada() or True)
-    # forzar desborde con 4 claves
-    sep, der = self.hoja.split()
-    self.assertIsNone(sep)  # no estaba desbordada
-    for i, t in enumerate(ts):
-        pass
-    # rehacer con 4 entradas -> MAX_CLAVES=3, 4 claves = desbordada
-    h = LeafNode()
-    for i, t in enumerate(ts):
-        h.insert_record(api(ts=t, trace_id=f"x{i}"))
-    self.assertTrue(h.esta_desbordada())
-    sep, der = h.split()
-    self.assertEqual(sep, ts[2])
-    self.assertEqual(h.siguiente, der)
-    self.assertEqual(len(h.claves), 2)
-    self.assertEqual(len(der.claves), 2)
+    def test_split(self):
+        sep, der = self.hoja.split()
+        self.assertIsNone(sep)
+        self.assertIsNone(der)
+
+        ts = timestamps(4)
+        for i, t in enumerate(ts):
+            self.hoja.insert_record(api(ts=t, trace_id=f"x{i}"))
+        self.assertTrue(self.hoja.esta_desbordada())
+
+        sep, der = self.hoja.split()
+        self.assertEqual(sep, ts[2])
+        self.assertIs(der, self.hoja.siguiente)
+        self.assertEqual(len(self.hoja.claves), 2)
+        self.assertEqual(len(der.claves), 2)
+        self.assertEqual(der.primera_clave(), ts[2])
+        self.assertEqual(len(der.find_exact(ts[2])), 1)
+        self.assertEqual(len(der.find_exact(ts[3])), 1)
 
 
 class TestInternalNode(unittest.TestCase):
@@ -319,6 +317,79 @@ class TestPersistencia(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(len(nuevo.range_search(ts[0], ts[-1])), 10)
 
+    def test_guardado_permiso_denegado_conserva_snapshot(self):
+        tree = BPlusTree()
+        ts = timestamps(10)
+        for i, t in enumerate(ts):
+            tree.insert(api(ts=t, trace_id=f"t{i}"))
+        ok, _ = tree.save(self.tmp)
+        self.assertTrue(ok)
+        with patch("builtins.open",
+                   side_effect=PermissionError("denegado")):
+            ok, motivo = tree.save(self.tmp)
+        self.assertFalse(ok)
+        self.assertIsNotNone(motivo)
+        nuevo = BPlusTree()
+        ok, _ = nuevo.load(self.tmp)
+        self.assertTrue(ok)
+        self.assertEqual(len(nuevo.range_search(ts[0], ts[-1])), 10)
+
+    def test_recuperacion_permiso_denegado_conserva_estado(self):
+        tree = BPlusTree()
+        tree.insert(browser())
+        with open(self.tmp, "wb") as f:
+            f.write(b"snapshot")
+        with patch("builtins.open",
+                   side_effect=PermissionError("denegado")):
+            ok, motivo = tree.load(self.tmp)
+        self.assertFalse(ok)
+        self.assertIsNotNone(motivo)
+        self.assertEqual(len(tree.search(TS)), 1)
+
+    def test_snapshot_vacio_rechazado(self):
+        with open(self.tmp, "wb") as f:
+            pass
+        tree = BPlusTree()
+        tree.insert(browser())
+        ok, motivo = tree.load(self.tmp)
+        self.assertFalse(ok)
+        self.assertIsNotNone(motivo)
+        self.assertEqual(len(tree.search(TS)), 1)
+
+    def test_snapshot_truncado_rechazado(self):
+        arbol_origen = BPlusTree()
+        ts = timestamps(10)
+        for i, t in enumerate(ts):
+            arbol_origen.insert(api(ts=t, trace_id=f"t{i}"))
+        ok, _ = arbol_origen.save(self.tmp)
+        self.assertTrue(ok)
+        with open(self.tmp, "rb") as f:
+            datos = f.read()
+        with open(self.tmp, "wb") as f:
+            f.write(datos[:len(datos) // 2])
+        tree = BPlusTree()
+        tree.insert(browser())
+        ok, motivo = tree.load(self.tmp)
+        self.assertFalse(ok)
+        self.assertIsNotNone(motivo)
+        self.assertEqual(len(tree.search(TS)), 1)
+
+    def test_snapshot_version_incompatible(self):
+        estado = (
+            "LOG_SENSE_BPLUS_V0",
+            LeafNode(),
+            set(),
+            0
+        )
+        with open(self.tmp, "wb") as f:
+            pickle.dump(estado, f)
+        tree = BPlusTree()
+        tree.insert(browser())
+        ok, motivo = tree.load(self.tmp)
+        self.assertFalse(ok)
+        self.assertIn("incompatible", str(motivo))
+        self.assertEqual(len(tree.search(TS)), 1)
+
 class TestIntegracion(unittest.TestCase):
     def test_flujo_parser_arbol(self):
         p = LogParser()
@@ -360,6 +431,174 @@ class TestIntegracion(unittest.TestCase):
             os.remove(ruta)
         self.assertEqual(len(tree.range_search(
             "2026-01-10T00:00:00Z", "2026-01-10T23:59:59Z")), 2)
+
+class TestErroresDeEntrada(unittest.TestCase):
+    """Escenarios de error controlado durante la carga de archivos."""
+
+    def test_cp29_ruta_inexistente(self):
+        import main
+        arbol = BPlusTree()
+        arbol.insert(browser())
+        salida = io.StringIO()
+        with patch("builtins.input",
+                   return_value="no_existe_este_archivo.log"), \
+                contextlib.redirect_stdout(salida):
+            main.cargar_archivo(arbol, LogParser())
+        self.assertIn("No se pudo abrir", salida.getvalue())
+        self.assertEqual(len(arbol.search(TS)), 1)
+
+    def test_permiso_denegado_al_abrir(self):
+        import main
+        arbol = BPlusTree()
+        arbol.insert(browser())
+        salida = io.StringIO()
+        with patch("builtins.input", return_value="cualquiera.log"), \
+                patch("builtins.open",
+                      side_effect=PermissionError("denegado")), \
+                contextlib.redirect_stdout(salida):
+            main.cargar_archivo(arbol, LogParser())
+        self.assertIn("No se pudo abrir", salida.getvalue())
+        self.assertEqual(len(arbol.search(TS)), 1)
+
+    def test_codificacion_invalida_cancela_controlado(self):
+        import main
+        ruta = os.path.join(tempfile.gettempdir(), "latin1.log")
+        try:
+            with open(ruta, "wb") as f:
+                f.write(
+                    "BROWSER,2026-01-10 08:00:00,Chrome,GET,/h,"
+                    "200,10,s1\n".encode("utf-8"))
+                f.write(
+                    "BROWSER,2026-01-10 08:01:00,nandú,GET,/h,"
+                    "200,10,s2\n".encode("latin-1"))
+            arbol = BPlusTree()
+            salida = io.StringIO()
+            with patch("builtins.input", return_value=ruta), \
+                    contextlib.redirect_stdout(salida):
+                main.cargar_archivo(arbol, LogParser())
+            texto = salida.getvalue()
+            self.assertIn("codificacion", texto)
+            self.assertLessEqual(arbol.cantidad_huellas, 1)
+            self.assertEqual(
+                arbol.search("2026-01-10T08:01:00Z"), [])
+            self.assertTrue(arbol.validar_estructura())
+        finally:
+            try:
+                os.remove(ruta)
+            except OSError:
+                pass
+
+class TestRecuperacionYResultados(unittest.TestCase):
+    """Inicio sin estado, recuperacion manual y ciclo de resultados."""
+
+    def _ruta_temporal(self, suffix=".db"):
+        fd, ruta = tempfile.mkstemp(suffix=suffix)
+        os.close(fd)
+        os.remove(ruta)
+        return ruta
+
+    def _limpiar(self, rutas):
+        for ruta in rutas:
+            for suf in ("", ".tmp"):
+                try:
+                    os.remove(ruta + suf)
+                except OSError:
+                    pass
+
+    def test_inicio_sin_logs_db_arranca_vacio(self):
+        import main
+        ruta_db = self._ruta_temporal()
+        salida = io.StringIO()
+        try:
+            with patch.object(main, "RUTA_ESTADO", ruta_db), \
+                    patch("builtins.input", return_value="9"), \
+                    contextlib.redirect_stdout(salida):
+                main.ejecutar()
+        finally:
+            self._limpiar([ruta_db])
+        self.assertIn("arbol vacio", salida.getvalue())
+
+    def test_recuperar_estado_inexistente_conserva_arbol(self):
+        import main
+        arbol = BPlusTree()
+        arbol.insert(browser())
+        ruta_db = self._ruta_temporal()
+        salida = io.StringIO()
+        with patch.object(main, "RUTA_ESTADO", ruta_db), \
+                contextlib.redirect_stdout(salida):
+            main.recuperar_estado(arbol)
+        self.assertIn("No existe", salida.getvalue())
+        self.assertEqual(len(arbol.search(TS)), 1)
+
+    def test_nueva_carga_descarta_resultados_previos(self):
+        import main
+        arbol_guardado = BPlusTree()
+        arbol_guardado.insert(browser())
+        ruta_db = self._ruta_temporal()
+        self.assertTrue(arbol_guardado.save(ruta_db)[0])
+
+        ruta_log = os.path.join(
+            tempfile.gettempdir(), "lote_ls.log")
+        with open(ruta_log, "w", encoding="utf-8") as f:
+            f.write(
+                "API,2026-01-10T09:00:00Z,api-v1,GET,/u,200,5,"
+                "t9,ok\n")
+
+        entrada = ["2", TS, "1", ruta_log, "4", "9"]
+        salida = io.StringIO()
+        try:
+            with patch.object(main, "RUTA_ESTADO", ruta_db), \
+                    patch("builtins.input", side_effect=entrada), \
+                    contextlib.redirect_stdout(salida):
+                main.ejecutar()
+        finally:
+            self._limpiar([ruta_db, ruta_log])
+        self.assertIn(
+            "No hay resultados para paginar", salida.getvalue())
+
+    def test_cancelar_rango_conserva_resultados(self):
+        import main
+        arbol_guardado = BPlusTree()
+        arbol_guardado.insert(browser())
+        ruta_db = self._ruta_temporal()
+        self.assertTrue(arbol_guardado.save(ruta_db)[0])
+
+        entrada = ["2", TS, "3", "", "4", "1", "9"]
+        salida = io.StringIO()
+        try:
+            with patch.object(main, "RUTA_ESTADO", ruta_db), \
+                    patch("builtins.input", side_effect=entrada), \
+                    contextlib.redirect_stdout(salida):
+                main.ejecutar()
+        finally:
+            self._limpiar([ruta_db])
+        texto = salida.getvalue()
+        self.assertIn("Paginas disponibles: 1", texto)
+        self.assertNotIn("No hay resultados para paginar", texto)
+
+    def test_buscar_rango_enter_vacio_devuelve_none(self):
+        import main
+        arbol = BPlusTree()
+        arbol.insert(browser())
+        with patch("builtins.input", return_value=""):
+            self.assertIsNone(main.buscar_rango(arbol))
+        with patch("builtins.input",
+                   side_effect=["2026-01-10T00:00:00Z", ""]):
+            self.assertIsNone(main.buscar_rango(arbol))
+
+    def test_errores_recurrentes_cancelacion(self):
+        import main
+        arbol = BPlusTree()
+        arbol.insert(browser())
+        salida = io.StringIO()
+        with patch("builtins.input", side_effect=["", ""]), \
+                contextlib.redirect_stdout(salida):
+            main.errores_recurrentes(arbol)
+        with patch("builtins.input",
+                   side_effect=["2026-01-10T00:00:00Z", ""]), \
+                contextlib.redirect_stdout(salida):
+            main.errores_recurrentes(arbol)
+        self.assertIn("cancelada", salida.getvalue())
 
 class TestCasosCP(unittest.TestCase):
     """Casos de prueba trazables del Anexo A (CP-05 a CP-24)."""

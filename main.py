@@ -1,4 +1,5 @@
 import csv
+import os
 
 from datetime import datetime
 from arbol.bplus_tree import BPlusTree
@@ -57,6 +58,11 @@ def cargar_archivo(arbol, parser):
         finally:
             archivo.close()
 
+    except UnicodeDecodeError as error:
+        print("No se pudo leer el archivo por un problema de codificacion.")
+        print(str(error))
+        return
+
     except OSError as error:
         print("No se pudo abrir el archivo.")
         print(str(error))
@@ -88,7 +94,7 @@ def buscar_rango(arbol):
     valor_desde = input("Desde: ").strip()
  
     if valor_desde == "":
-        return []
+        return None
  
     desde = normalizar_limite(valor_desde, es_inicio=True)
  
@@ -98,7 +104,7 @@ def buscar_rango(arbol):
     valor_hasta = input("Hasta: ").strip()
  
     if valor_hasta == "":
-        return []
+        return None
  
     hasta = normalizar_limite(valor_hasta, es_inicio=False)
  
@@ -500,7 +506,16 @@ def mostrar_corte_diario(
 
 def errores_recurrentes(arbol):
     valor_desde = input("Desde: ").strip()
+
+    if valor_desde == "":
+        print("Consulta cancelada.")
+        return
+
     valor_hasta = input("Hasta: ").strip()
+
+    if valor_hasta == "":
+        print("Consulta cancelada.")
+        return
 
     desde, motivo_desde = obtener_timestamp(valor_desde)
     if desde is None:
@@ -684,6 +699,10 @@ def guardar_estado(arbol):
         print(str(motivo))
 
 def recuperar_estado(arbol):
+    if not os.path.exists(RUTA_ESTADO):
+        print("No existe un estado guardado para recuperar.")
+        return
+
     correcto, motivo = arbol.load(RUTA_ESTADO)
 
     if correcto:
@@ -716,12 +735,16 @@ def ejecutar():
 
         if opcion == "1":
             cargar_archivo(arbol, parser)
+            ultimos_resultados = []
 
         elif opcion == "2":
             ultimos_resultados = buscar_timestamp(arbol)
 
         elif opcion == "3":
-            ultimos_resultados = buscar_rango(arbol)
+            resultados_rango = buscar_rango(arbol)
+
+            if resultados_rango is not None:
+                ultimos_resultados = resultados_rango
 
         elif opcion == "4":
             paginar_resultados(ultimos_resultados)

@@ -153,6 +153,15 @@ Menú de 9 opciones que orquesta `LogParser` y `BPlusTree` directamente:
  
 Al iniciar, `main()` intenta `load("logs.db")`: si no existe arranca
 vacío; si existe pero es inválido, informa y conserva el estado vacío.
+
+La recuperación manual (opción 8) se distingue del inicio: si no existe
+`logs.db`, informa que no hay estado guardado y **conserva el árbol que
+ya está en memoria**, sin vaciarlo.
+
+En las consultas temporales (búsqueda por rango y reporte de errores
+recurrentes), presionar Enter vacío cancela la operación sin sustituir
+los últimos resultados. Una nueva carga de archivo también descarta los
+resultados de la consulta anterior.
  
 ## 8. Formato de entrada
  
@@ -197,7 +206,7 @@ python load_test.py 50000                 # un tamaño puntual
 ```
 
 ## 10. Pruebas
-**34 tests** con `unittest`, organizados por componente y mapeados a los
+**49 tests** con `unittest`, organizados por componente y mapeados a los
 casos de prueba CP del Anexo A:
  
 - **Modelo**: `LogEntry` no instanciable, niveles por status, huellas,
@@ -205,7 +214,8 @@ casos de prueba CP del Anexo A:
 - **Parser**: 4 formatos, normalizaciones (servicio, severidad,
   timestamp), rechazos con motivo.
 - **LeafNode**: agrupación por clave, orden, `find_exact`,
-  `find_range`, split 2+2 con `next`.
+  `find_range`, `split()` directo (sin desborde y división 2+2 con
+  `next`).
 - **InternalNode**: `find_child`, `insert_separator`, split con clave
   media.
 - **BPlusTree**: inserción, duplicados, división de hoja, árbol grande
@@ -213,10 +223,18 @@ casos de prueba CP del Anexo A:
   y cambio de raíz.
 - **Persistencia**: roundtrip con los 4 tipos, archivo inexistente,
   archivo corrupto que no pisa estado, guardado fallido que conserva
-  snapshot.
+  snapshot, `PermissionError` en guardado y recuperación, snapshot
+  vacío, snapshot truncado y versión incompatible, todos rechazados sin
+  sustituir el estado vigente.
+- **Errores de entrada**: ruta inexistente (CP-29), `PermissionError`
+  al abrir y `UnicodeDecodeError` durante la lectura, con cancelación
+  controlada.
 - **Interfaz**: lote mixto válido/inválido/duplicado, paginación en
   bloques de 50, exportación CSV, los tres reportes e intervalo
-  invertido.
+  invertido; inicio sin `logs.db` con árbol vacío, recuperación manual
+  sin `logs.db` que conserva el árbol vigente, invalidación de
+  resultados anteriores tras una nueva carga y cancelación controlada
+  de la búsqueda por rango y de errores recurrentes.
 
 ## 11. Prueba de carga (capítulo 9.2)
 load_test.py genera registros sintéticos con timestamps únicos consecutivos (peor caso razonable para el orden 4: una clave por entrada) y mide carga, altura, nodos, hojas, búsqueda exacta y rango.
