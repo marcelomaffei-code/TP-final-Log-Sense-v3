@@ -113,7 +113,11 @@ def ejecutar_prueba(cantidad):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        tamanos = [int(a) for a in sys.argv[1:]]
+        tamanos = []
+        indice = 1
+        while indice < len(sys.argv):
+            tamanos.append(int(sys.argv[indice]))
+            indice += 1
     else:
         tamanos = [1000, 10000, 50000, 100000]
 

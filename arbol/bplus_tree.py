@@ -1,6 +1,11 @@
 import os
 import pickle
 
+from errores import (
+    DuplicateEntryError,
+    LogSenseError,
+    StorageCorruptionError
+)
 from .internal_node import InternalNode
 from .leaf_node import LeafNode
 
@@ -32,14 +37,16 @@ class BPlusTree:
 
     def insert(self, registro):
         """Inserta un registro cuando su huella no existe.
-        Devuelve True si el registro fue insertado y False
-        si fue descartado por duplicado.
+        Devuelve True si el registro fue insertado.
+        Lanza DuplicateEntryError si la huella ya esta registrada.
         """
         huella = registro.huella()
 
         if huella in self._huellas:
             self._duplicados += 1
-            return False
+            raise DuplicateEntryError(
+                "El registro ya existe en el arbol."
+            )
 
         clave = registro.clave()
         camino = []
@@ -50,7 +57,9 @@ class BPlusTree:
             nodo = nodo.find_child(clave)
 
         if type(nodo) != LeafNode:
-            return False
+            raise LogSenseError(
+                "Estado interno invalido del arbol."
+            )
 
         nodo.insert_record(registro)
         self._huellas.add(huella)
@@ -208,10 +217,12 @@ class BPlusTree:
         """ Recupera y valida un snapshot antes de aplicarlo.
         Si el archivo no existe, inicializa un arbol vacio.
         Un estado invalido no sustituye al estado vigente.
+        Devuelve True si la recuperacion es correcta.
+        Lanza StorageCorruptionError si el snapshot es invalido.
         """
         if not os.path.exists(ruta):
             self._reiniciar()
-            return True, None
+            return True
 
         try:
             archivo = open(ruta, "rb")
@@ -224,7 +235,7 @@ class BPlusTree:
             valido, motivo = self._validar_estado_cargado(estado)
 
             if not valido:
-                return False, motivo
+                raise StorageCorruptionError(motivo)
 
             candidato = BPlusTree()
             candidato._raiz = estado[1]
@@ -232,8 +243,7 @@ class BPlusTree:
             candidato._duplicados = estado[3]
 
             if not candidato.validar_estructura():
-                return (
-                    False,
+                raise StorageCorruptionError(
                     "El estado recuperado no respeta "
                     "las invariantes del arbol."
                 )
@@ -242,7 +252,7 @@ class BPlusTree:
             self._huellas = candidato._huellas
             self._duplicados = candidato._duplicados
 
-            return True, None
+            return True
 
         except (
             OSError,
@@ -254,7 +264,7 @@ class BPlusTree:
             TypeError,
             ValueError
         ) as error:
-            return False, str(error)
+            raise StorageCorruptionError(str(error))
 
     def _reiniciar(self):
         """Restablece el arbol a su estado inicial vacio."""
@@ -383,31 +393,10 @@ class BPlusTree:
         valido = True
 
         while indice_clave < len(claves) and valido:
-            coleccion = colecciones[indice_clave]
-
-            if type(coleccion) != list:
-                valido = False
-            elif len(coleccion) == 0:
-                valido = False
-            else:
-                indice_registro = 0
-
-                while (
-                    indice_registro < len(coleccion)
-                    and valido
-                ):
-                    registro = coleccion[indice_registro]
-
-                    try:
-                        clave_registro = registro.clave()
-                    except (AttributeError, TypeError):
-                        valido = False
-                    else:
-                        if clave_registro != claves[indice_clave]:
-                            valido = False
-
-                    indice_registro += 1
-
+            valido = self._validar_coleccion(
+                colecciones[indice_clave],
+                claves[indice_clave]
+            )
             indice_clave += 1
 
         if not valido:
@@ -424,6 +413,31 @@ class BPlusTree:
             claves[len(claves) - 1],
             profundidad
         )
+
+    def _validar_coleccion(self, coleccion, clave):
+        """Comprueba que una coleccion de registros sea valida."""
+        if type(coleccion) != list:
+            return False
+
+        if len(coleccion) == 0:
+            return False
+
+        indice_registro = 0
+
+        while indice_registro < len(coleccion):
+            registro = coleccion[indice_registro]
+
+            try:
+                clave_registro = registro.clave()
+            except (AttributeError, TypeError):
+                return False
+
+            if clave_registro != clave:
+                return False
+
+            indice_registro += 1
+
+        return True
 
     def _validar_interno(
         self,
@@ -452,6 +466,44 @@ class BPlusTree:
         if not self._claves_ordenadas(claves):
             return False, None, None, -1
 
+        resultado = self._validar_hijos(
+            nodo,
+            profundidad,
+            hojas,
+            visitados
+        )
+
+        valido = resultado[0]
+        minimos = resultado[1]
+        maximos = resultado[2]
+        profundidad_hojas = resultado[3]
+
+        if valido:
+            valido = self._validar_separadores(
+                claves,
+                minimos,
+                maximos
+            )
+
+        if not valido:
+            return False, None, None, -1
+
+        return (
+            True,
+            minimos[0],
+            maximos[len(maximos) - 1],
+            profundidad_hojas
+        )
+
+    def _validar_hijos(
+        self,
+        nodo,
+        profundidad,
+        hojas,
+        visitados
+    ):
+        """Valida los hijos de un nodo interno de forma recursiva."""
+        hijos = nodo.hijos
         minimos = []
         maximos = []
         profundidad_hojas = None
@@ -467,49 +519,43 @@ class BPlusTree:
                 visitados
             )
 
-            hijo_valido = resultado[0]
-            minimo_hijo = resultado[1]
-            maximo_hijo = resultado[2]
-            profundidad_hijo = resultado[3]
-
-            if not hijo_valido:
-                valido = False
-            elif minimo_hijo is None or maximo_hijo is None:
+            if (
+                not resultado[0]
+                or resultado[1] is None
+                or resultado[2] is None
+            ):
                 valido = False
             else:
-                minimos.append(minimo_hijo)
-                maximos.append(maximo_hijo)
+                minimos.append(resultado[1])
+                maximos.append(resultado[2])
 
                 if profundidad_hojas is None:
-                    profundidad_hojas = profundidad_hijo
-                elif profundidad_hojas != profundidad_hijo:
+                    profundidad_hojas = resultado[3]
+                elif profundidad_hojas != resultado[3]:
                     valido = False
 
             indice_hijo += 1
 
+        return valido, minimos, maximos, profundidad_hojas
+
+    def _validar_separadores(self, claves, minimos, maximos):
+        """Comprueba que cada separador divida correctamente."""
         indice_clave = 0
 
-        while indice_clave < len(claves) and valido:
+        while indice_clave < len(claves):
             separador = claves[indice_clave]
             maximo_izquierdo = maximos[indice_clave]
             minimo_derecho = minimos[indice_clave + 1]
 
             if maximo_izquierdo >= separador:
-                valido = False
-            elif minimo_derecho != separador:
-                valido = False
+                return False
+
+            if minimo_derecho != separador:
+                return False
 
             indice_clave += 1
 
-        if not valido:
-            return False, None, None, -1
-
-        return (
-            True,
-            minimos[0],
-            maximos[len(maximos) - 1],
-            profundidad_hojas
-        )
+        return True
 
     def _validar_cadena_hojas(self, hojas):
         """Comprueba el orden y los enlaces next de las hojas."""
@@ -562,27 +608,10 @@ class BPlusTree:
                 indice_coleccion < len(colecciones)
                 and valido
             ):
-                coleccion = colecciones[indice_coleccion]
-                indice_registro = 0
-
-                while (
-                    indice_registro < len(coleccion)
-                    and valido
-                ):
-                    registro = coleccion[indice_registro]
-
-                    try:
-                        huella = registro.huella()
-                    except (AttributeError, TypeError):
-                        valido = False
-                    else:
-                        if huella in huellas_encontradas:
-                            valido = False
-                        else:
-                            huellas_encontradas.add(huella)
-
-                    indice_registro += 1
-
+                valido = self._validar_coleccion_huellas(
+                    colecciones[indice_coleccion],
+                    huellas_encontradas
+                )
                 indice_coleccion += 1
 
             indice_hoja += 1
@@ -594,6 +623,30 @@ class BPlusTree:
             valido = False
 
         return valido
+
+    def _validar_coleccion_huellas(
+        self,
+        coleccion,
+        huellas_encontradas
+    ):
+        """Registra las huellas de una coleccion sin duplicados."""
+        indice_registro = 0
+
+        while indice_registro < len(coleccion):
+            registro = coleccion[indice_registro]
+
+            try:
+                huella = registro.huella()
+            except (AttributeError, TypeError):
+                return False
+
+            if huella in huellas_encontradas:
+                return False
+
+            huellas_encontradas.add(huella)
+            indice_registro += 1
+
+        return True
 
     def _validar_estado_cargado(self, estado):
         """Valida el formato exterior del snapshot."""
@@ -651,17 +704,35 @@ class BPlusTree:
         (internos + hojas).
         """
         def contar(nodo):
-            if isinstance(nodo, LeafNode):
+            if type(nodo) == LeafNode:
                 return 1
-            return 1 + sum(contar(hijo) for hijo in nodo.hijos)
-    
+
+            total = 1
+            hijos = nodo.hijos
+            indice = 0
+
+            while indice < len(hijos):
+                total += contar(hijos[indice])
+                indice += 1
+
+            return total
+
         return contar(self._raiz)
 
     def contar_hojas(self):
         """Devuelve la cantidad de hojas del arbol."""
         def contar(nodo):
-            if isinstance(nodo, LeafNode):
+            if type(nodo) == LeafNode:
                 return 1
-            return sum(contar(hijo) for hijo in nodo.hijos)
-    
+
+            total = 0
+            hijos = nodo.hijos
+            indice = 0
+
+            while indice < len(hijos):
+                total += contar(hijos[indice])
+                indice += 1
+
+            return total
+
         return contar(self._raiz)

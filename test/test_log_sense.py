@@ -16,9 +16,19 @@ from arbol.leaf_node import LeafNode
 from dominio.log_entry import COLUMNAS_CSV, LogEntry
 from dominio.browser_log import BrowserLog
 from dominio.api_log import ApiLog
+from dominio.http_log import HttpLog
 from dominio.alert_log import AlertLog
 from dominio.audit_log import AuditLog
 from parser.log_parser import LogParser
+from errores import (
+    DuplicateEntryError,
+    InvalidRecordError,
+    InvalidTimestampError,
+    LogSenseError,
+    RangeNotFoundError,
+    StorageCorruptionError,
+    UnknownLogFormatError
+)
 
 TS = "2026-01-10T08:00:00Z"
 
@@ -81,26 +91,38 @@ class TestModelo(unittest.TestCase):
             fila = reg.a_fila()
             self.assertEqual(len(fila), len(COLUMNAS_CSV))
 
+    def test_browser_y_api_son_httplog(self):
+        self.assertIsInstance(browser(), HttpLog)
+        self.assertIsInstance(api(), HttpLog)
+        self.assertIsInstance(browser(), LogEntry)
+        self.assertIsInstance(api(), LogEntry)
+
+    def test_nivel_httplog_compartido(self):
+        for codigo, esperado in ((200, "INFO"), (404, "WARNING"),
+                                 (500, "ERROR"), (503, "ERROR")):
+            self.assertEqual(browser(codigo_estado=codigo).nivel(), esperado)
+            self.assertEqual(api(codigo_estado=codigo).nivel(), esperado)
+
 class TestParser(unittest.TestCase):
     def setUp(self):
         self.p = LogParser()
 
     def test_cuatro_formatos(self):
         self.assertIsInstance(
-            self.p.parse("BROWSER,2026-01-10 08:00:00,Chrome,GET,/h,200,10,s1")[0],
+            self.p.parse("BROWSER,2026-01-10 08:00:00,Chrome,GET,/h,200,10,s1"),
             BrowserLog)
         self.assertIsInstance(
-            self.p.parse("API,2026-01-10T08:00:00Z,api-v1,GET,/u,200,5,t1,ok")[0],
+            self.p.parse("API,2026-01-10T08:00:00Z,api-v1,GET,/u,200,5,t1,ok"),
             ApiLog)
         self.assertIsInstance(
-            self.p.parse("ALERT,2026-01-10 08:00:00,pagos,critical,caido,h1")[0],
+            self.p.parse("ALERT,2026-01-10 08:00:00,pagos,critical,caido,h1"),
             AlertLog)
         self.assertIsInstance(
-            self.p.parse("AUDIT,2026-01-10T08:00:00Z,u,LOGIN,app,10.0.0.1")[0],
+            self.p.parse("AUDIT,2026-01-10T08:00:00Z,u,LOGIN,app,10.0.0.1"),
             AuditLog)
 
     def test_normalizaciones(self):
-        r = self.p.parse("API,2026-01-10 08:00:00,Api V1,get,/u,200,5,t1,ok")[0]
+        r = self.p.parse("API,2026-01-10 08:00:00,Api V1,get,/u,200,5,t1,ok")
         self.assertEqual(r.servicio, "API_V1")
         self.assertEqual(r.metodo_http, "GET")
         self.assertEqual(r.timestamp, "2026-01-10T08:00:00Z")
@@ -108,33 +130,32 @@ class TestParser(unittest.TestCase):
             self.assertEqual(
                 self.p.parse(
                     f"API,2026-01-10T08:00:00Z,{variante},GET,/u,200,5,t,m"
-                )[0].servicio, "API_V1")
+                ).servicio, "API_V1")
 
     def test_severidades(self):
         for entrada, esperado in (("info", "INFO"), ("warn", "WARNING"),
                                   ("error", "ERROR"), ("fatal", "CRITICAL"),
                                   ("INFORMATION", "INFO")):
             r = self.p.parse(
-                f"ALERT,2026-01-10T08:00:00Z,pagos,{entrada},msg,h1")[0]
+                f"ALERT,2026-01-10T08:00:00Z,pagos,{entrada},msg,h1")
             self.assertEqual(r.severidad, esperado)
 
-    def test_linea_invalida_devuelve_motivo(self):
-        reg, motivo = self.p.parse("CUALQUIERA,a,b,c")
-        self.assertIsNone(reg)
-        self.assertIsNotNone(motivo)
+    def test_linea_invalida_lanza_excepcion(self):
+        with self.assertRaises(UnknownLogFormatError):
+            self.p.parse("CUALQUIERA,a,b,c")
 
-        reg, motivo = self.p.parse("BROWSER,no-fecha,Chrome,GET,/h,200,10,s1")
-        self.assertIsNone(reg)
+        with self.assertRaises(InvalidTimestampError):
+            self.p.parse("BROWSER,no-fecha,Chrome,GET,/h,200,10,s1")
 
-        reg, motivo = self.p.parse("AUDIT,2026-01-10T08:00:00Z,u,,app,10.0.0.1")
-        self.assertIsNone(reg)
+        with self.assertRaises(InvalidRecordError):
+            self.p.parse("AUDIT,2026-01-10T08:00:00Z,u,,app,10.0.0.1")
 
-        reg, motivo = self.p.parse("BROWSER,2026-01-10T08:00:00,Chrome,GET,/h,99,10,s1")
-        self.assertIsNone(reg)  # status fuera de rango
+        with self.assertRaises(InvalidRecordError):
+            self.p.parse("BROWSER,2026-01-10T08:00:00,Chrome,GET,/h,99,10,s1")
 
     def test_cantidad_columnas(self):
-        reg, _ = self.p.parse("BROWSER,2026-01-10T08:00:00Z,Chrome,GET,/h,200,10")
-        self.assertIsNone(reg)
+        with self.assertRaises(InvalidRecordError):
+            self.p.parse("BROWSER,2026-01-10T08:00:00Z,Chrome,GET,/h,200,10")
 
 class TestLeafNode(unittest.TestCase):
     def setUp(self):
@@ -217,7 +238,8 @@ class TestBPlusTree(unittest.TestCase):
 
     def test_insert_search_duplicados(self):
         self.assertTrue(self.tree.insert(browser()))
-        self.assertFalse(self.tree.insert(browser()))
+        with self.assertRaises(DuplicateEntryError):
+            self.tree.insert(browser())
         self.assertEqual(self.tree.duplicados, 1)
         self.assertEqual(len(self.tree.search(TS)), 1)
         self.assertEqual(self.tree.search("1999-01-01T00:00:00Z"), [])
@@ -278,18 +300,18 @@ class TestPersistencia(unittest.TestCase):
         self.assertTrue(ok, motivo)
 
         nuevo = BPlusTree()
-        ok, motivo = nuevo.load(self.tmp)
-        self.assertTrue(ok, motivo)
+        self.assertTrue(nuevo.load(self.tmp))
         self.assertTrue(nuevo.validar_estructura())
         self.assertEqual(nuevo.duplicados, tree.duplicados)
         self.assertEqual(len(nuevo.range_search(ts[0], ts[-1])), 30)
         # el duplicado se sigue detectando tras recuperar
-        self.assertFalse(nuevo.insert(api(ts=ts[0], trace_id="t0")))
+        with self.assertRaises(DuplicateEntryError):
+            nuevo.insert(api(ts=ts[0], trace_id="t0"))
 
     def test_archivo_inexistente(self):
         tree = BPlusTree()
-        ok, _ = tree.load(os.path.join(tempfile.gettempdir(), "no_existe_x.db"))
-        self.assertTrue(ok)
+        self.assertTrue(
+            tree.load(os.path.join(tempfile.gettempdir(), "no_existe_x.db")))
         self.assertTrue(tree.esta_vacio())
 
     def test_archivo_corrupto_no_pisa_estado(self):
@@ -297,8 +319,8 @@ class TestPersistencia(unittest.TestCase):
         tree.insert(browser())
         with open(self.tmp, "wb") as f:
             f.write(b"basura")
-        ok, motivo = tree.load(self.tmp)
-        self.assertFalse(ok)
+        with self.assertRaises(StorageCorruptionError):
+            tree.load(self.tmp)
         # el estado vigente no fue reemplazado
         self.assertEqual(len(tree.search(TS)), 1)
 
@@ -313,8 +335,7 @@ class TestPersistencia(unittest.TestCase):
                                        "dir_falso", "x.db"))
         self.assertFalse(ok)
         nuevo = BPlusTree()
-        ok, _ = nuevo.load(self.tmp)
-        self.assertTrue(ok)
+        self.assertTrue(nuevo.load(self.tmp))
         self.assertEqual(len(nuevo.range_search(ts[0], ts[-1])), 10)
 
     def test_guardado_permiso_denegado_conserva_snapshot(self):
@@ -330,8 +351,7 @@ class TestPersistencia(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIsNotNone(motivo)
         nuevo = BPlusTree()
-        ok, _ = nuevo.load(self.tmp)
-        self.assertTrue(ok)
+        self.assertTrue(nuevo.load(self.tmp))
         self.assertEqual(len(nuevo.range_search(ts[0], ts[-1])), 10)
 
     def test_recuperacion_permiso_denegado_conserva_estado(self):
@@ -341,9 +361,8 @@ class TestPersistencia(unittest.TestCase):
             f.write(b"snapshot")
         with patch("builtins.open",
                    side_effect=PermissionError("denegado")):
-            ok, motivo = tree.load(self.tmp)
-        self.assertFalse(ok)
-        self.assertIsNotNone(motivo)
+            with self.assertRaises(StorageCorruptionError):
+                tree.load(self.tmp)
         self.assertEqual(len(tree.search(TS)), 1)
 
     def test_snapshot_vacio_rechazado(self):
@@ -351,9 +370,8 @@ class TestPersistencia(unittest.TestCase):
             pass
         tree = BPlusTree()
         tree.insert(browser())
-        ok, motivo = tree.load(self.tmp)
-        self.assertFalse(ok)
-        self.assertIsNotNone(motivo)
+        with self.assertRaises(StorageCorruptionError):
+            tree.load(self.tmp)
         self.assertEqual(len(tree.search(TS)), 1)
 
     def test_snapshot_truncado_rechazado(self):
@@ -369,9 +387,8 @@ class TestPersistencia(unittest.TestCase):
             f.write(datos[:len(datos) // 2])
         tree = BPlusTree()
         tree.insert(browser())
-        ok, motivo = tree.load(self.tmp)
-        self.assertFalse(ok)
-        self.assertIsNotNone(motivo)
+        with self.assertRaises(StorageCorruptionError):
+            tree.load(self.tmp)
         self.assertEqual(len(tree.search(TS)), 1)
 
     def test_snapshot_version_incompatible(self):
@@ -385,10 +402,50 @@ class TestPersistencia(unittest.TestCase):
             pickle.dump(estado, f)
         tree = BPlusTree()
         tree.insert(browser())
-        ok, motivo = tree.load(self.tmp)
-        self.assertFalse(ok)
-        self.assertIn("incompatible", str(motivo))
+        with self.assertRaises(StorageCorruptionError) as ctx:
+            tree.load(self.tmp)
+        self.assertIn("incompatible", str(ctx.exception))
         self.assertEqual(len(tree.search(TS)), 1)
+
+class TestIngestor(unittest.TestCase):
+    """Ingestor: lectura de archivo, parseo, insercion y contadores."""
+
+    def _archivo(self, lineas):
+        fd, ruta = tempfile.mkstemp(suffix=".log")
+        os.close(fd)
+        with open(ruta, "w", encoding="utf-8") as f:
+            for linea in lineas:
+                f.write(linea + "\n")
+        self.addCleanup(os.remove, ruta)
+        return ruta
+
+    def test_lote_mixto_contabiliza(self):
+        from ingesta.ingestor import Ingestor
+        ruta = self._archivo([
+            "BROWSER,2026-01-10 08:00:00,Chrome,GET,/h,200,10,s1",
+            "API,2026-01-10T08:00:01Z,api,GET,/u,200,5,t,m",
+            "BROWSER,2026-01-10 08:00:00,Chrome,GET,/h,200,10,s1",
+            "LINEA ROTA",
+            "AUDIT,2026-01-10T08:00:02Z,u,LOGIN,app,10.0.0.1",
+        ])
+        arbol = BPlusTree()
+        validos, invalidos, duplicados, rechazos = (
+            Ingestor().ingestar_archivo(ruta, arbol, LogParser()))
+        self.assertEqual(validos, 3)
+        self.assertEqual(invalidos, 1)
+        self.assertEqual(duplicados, 1)
+        self.assertEqual(len(rechazos), 1)
+        self.assertEqual(rechazos[0][0], 4)
+        self.assertTrue(arbol.validar_estructura())
+
+    def test_archivo_inexistente_propaga_error(self):
+        from ingesta.ingestor import Ingestor
+        with self.assertRaises(OSError):
+            Ingestor().ingestar_archivo(
+                os.path.join(tempfile.gettempdir(), "no_existe_i.log"),
+                BPlusTree(),
+                LogParser())
+
 
 class TestIntegracion(unittest.TestCase):
     def test_flujo_parser_arbol(self):
@@ -404,11 +461,14 @@ class TestIntegracion(unittest.TestCase):
         ]
         validos = invalidos = 0
         for linea in lineas:
-            reg, motivo = p.parse(linea)
-            if reg is None:
-                invalidos += 1
-            elif tree.insert(reg):
+            try:
+                registro = p.parse(linea)
+                tree.insert(registro)
                 validos += 1
+            except DuplicateEntryError:
+                pass
+            except LogSenseError:
+                invalidos += 1
         self.assertEqual(validos, 4)
         self.assertEqual(invalidos, 1)
         self.assertEqual(tree.duplicados, 1)
@@ -587,18 +647,34 @@ class TestRecuperacionYResultados(unittest.TestCase):
             self.assertIsNone(main.buscar_rango(arbol))
 
     def test_errores_recurrentes_cancelacion(self):
-        import main
+        import reportes
         arbol = BPlusTree()
         arbol.insert(browser())
         salida = io.StringIO()
         with patch("builtins.input", side_effect=["", ""]), \
                 contextlib.redirect_stdout(salida):
-            main.errores_recurrentes(arbol)
+            reportes.errores_recurrentes(arbol)
         with patch("builtins.input",
                    side_effect=["2026-01-10T00:00:00Z", ""]), \
                 contextlib.redirect_stdout(salida):
-            main.errores_recurrentes(arbol)
+            reportes.errores_recurrentes(arbol)
         self.assertIn("cancelada", salida.getvalue())
+
+class TestExcepciones(unittest.TestCase):
+    """Jerarquia minima de errores propios del sistema."""
+
+    def test_todas_heredan_de_logsenseerror(self):
+        for cls in (
+            UnknownLogFormatError,
+            InvalidTimestampError,
+            InvalidRecordError,
+            DuplicateEntryError,
+            StorageCorruptionError,
+            RangeNotFoundError
+        ):
+            self.assertTrue(issubclass(cls, LogSenseError))
+            self.assertTrue(issubclass(cls, Exception))
+
 
 class TestCasosCP(unittest.TestCase):
     """Casos de prueba trazables del Anexo A (CP-05 a CP-24)."""
@@ -716,7 +792,7 @@ class TestCasosCP(unittest.TestCase):
     # CP-22: reporte por servicio
     # ---------------------------------------------------------
     def test_cp22_reporte_por_servicio(self):
-        import main
+        import reportes
         ts = timestamps(4, base="2026-01-10T08:00:00Z")
         resultados = [
             api(ts=ts[0], servicio="PAGOS", codigo_estado=500,
@@ -730,7 +806,7 @@ class TestCasosCP(unittest.TestCase):
         ]
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
-            main.reporte_por_servicio(resultados)
+            reportes.reporte_por_servicio(resultados)
         texto = salida.getvalue()
         self.assertIn("REPORTE POR SERVICIO", texto)
         self.assertIn("PAGOS", texto)
@@ -742,7 +818,7 @@ class TestCasosCP(unittest.TestCase):
     # CP-23: corte de control diario (sin reordenar)
     # ---------------------------------------------------------
     def test_cp23_corte_diario(self):
-        import main
+        import reportes
         resultados = [
             audit(ts="2026-01-10T08:00:00Z", usuario="u1"),
             api(ts="2026-01-10T09:00:00Z", trace_id="a"),
@@ -750,7 +826,7 @@ class TestCasosCP(unittest.TestCase):
         ]
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
-            main.corte_control_diario(resultados)
+            reportes.corte_control_diario(resultados)
         texto = salida.getvalue()
         self.assertEqual(texto.count("Fecha:"), 2)
         self.assertIn("2026-01-10", texto)
@@ -760,7 +836,7 @@ class TestCasosCP(unittest.TestCase):
     # CP-24: errores recurrentes (top 5 por firma)
     # ---------------------------------------------------------
     def test_cp24_errores_recurrentes(self):
-        import main
+        import reportes
         arbol = BPlusTree()
         ts = timestamps(4, base="2026-01-10T08:00:00Z")
         # mismo error, trace_id y timestamp distintos -> misma firma
@@ -775,7 +851,7 @@ class TestCasosCP(unittest.TestCase):
                    side_effect=["2026-01-10T00:00:00Z",
                                 "2026-01-10T23:59:59Z"]), \
                 contextlib.redirect_stdout(salida):
-            main.errores_recurrentes(arbol)
+            reportes.errores_recurrentes(arbol)
         texto = salida.getvalue()
         self.assertIn("TOP 5 DE ERRORES RECURRENTES", texto)
         self.assertIn("Cantidad: 3", texto)  # los 3 errores agrupan

@@ -35,8 +35,13 @@ recurrentes) y persistencia del estado entre ejecuciones.
 ```
 TP-final-Log-Sense/
 ├── main.py                  # Interfaz de consola (menú de 9 opciones)
+├── errores.py               # Jerarquía LogSenseError + errores específicos
+├── reportes.py              # Lógica de los tres reportes
+├── ingesta/
+│   └── ingestor.py          # Ingestor: lectura de archivo y contadores
 ├── dominio/                 # Modelo de registros (POO)
 │   ├── log_entry.py         #   Clase abstracta LogEntry + COLUMNAS_CSV
+│   ├── http_log.py          #   HttpLog: base común Browser/Api (HTTP)
 │   ├── browser_log.py       #   BrowserLog
 │   ├── api_log.py           #   ApiLog
 │   ├── alert_log.py         #   AlertLog
@@ -51,7 +56,10 @@ TP-final-Log-Sense/
 ├── datos/
 │   └── datos_ejemplo.csv    # Datos de ejemplo
 ├── test/
-│   └── test_log_sense.py    # 34 tests: unitarios, integración y casos CP
+│   └── test_log_sense.py    # 54 tests: unitarios, integración y casos CP
+├── prueba_general.py        # Demo de defensa: carga, búsqueda y reportes
+├── prueba_busqueda_compleja.py  # Demo: rango que atraviesa varias hojas
+├── prueba_persistencia.py   # Demo: guardado y recuperación del estado
 ├── load_test.py             # Prueba de carga (1k a 100k registros)
 ├── logs.db                  # Snapshot persistido (se genera al guardar)
 └── README.md
@@ -72,8 +80,9 @@ TP-final-Log-Sense/
  
 | Clase | Campos propios | `nivel()` |
 |---|---|---|
-| `BrowserLog` | navegador, método HTTP, endpoint, código de estado, tiempo de respuesta, session_id | derivado del status (5xx→ERROR, 4xx→WARNING, resto→INFO) |
-| `ApiLog` | servicio, método HTTP, endpoint, código de estado, latencia, trace_id, mensaje | igual que Browser |
+| `HttpLog` (abstracta) | método HTTP, endpoint, código de estado | derivado del status (5xx→ERROR, 4xx→WARNING, resto→INFO) |
+| `BrowserLog(HttpLog)` | navegador, tiempo de respuesta, session_id | heredado de `HttpLog` |
+| `ApiLog(HttpLog)` | servicio, latencia, trace_id, mensaje | heredado de `HttpLog` |
 | `AlertLog` | servicio, severidad, mensaje, host | severidad normalizada |
 | `AuditLog` | usuario, acción, objetivo, IP | siempre INFO |
  
@@ -84,8 +93,19 @@ polimorfismo y encapsulamiento aplicados.
 ## 5. Parser (`parser/log_parser.py`)
  
 `LogParser.parse(linea)` recibe una línea CSV, identifica el origen por
-la primera columna (BROWSER/API/ALERT/AUDIT) y devuelve `(registro, None)`
-o `(None, motivo)`.
+la primera columna (BROWSER/API/ALERT/AUDIT) y **devuelve un `LogEntry`
+válido o lanza una excepción** de la jerarquía `LogSenseError`
+(`errores.py`).
+
+- `UnknownLogFormatError`: formato no reconocido.
+- `InvalidTimestampError`: timestamp no convertible.
+- `InvalidRecordError`: cualquier otra validación de campos.
+- `DuplicateEntryError`: la lanza `BPlusTree.insert()` ante huella
+  duplicada.
+- `StorageCorruptionError`: la lanza `BPlusTree.load()` cuando el
+  snapshot no puede recuperarse o viola las invariantes.
+- `RangeNotFoundError`: reservada; una búsqueda válida sin
+  coincidencias devuelve una colección vacía (no es error).
  
 - **Timestamp**: acepta `YYYY-MM-DDTHH:MM:SSZ`, `YYYY-MM-DD HH:MM:SS`,
   `YYYY-MM-DDTHH:MM:SS` y `DD/MM/YYYY HH:MM:SS`; normaliza a ISO 8601
@@ -107,7 +127,9 @@ hasta 3 entradas (varios registros pueden compartir clave timestamp).
 **Operaciones**:
  
 - `insert(registro)`: descenso por `find_child`, inserción en hoja y
-  división con propagación de separadores hacia la raíz. División de
+  división con propagación de separadores hacia la raíz. Devuelve `True`
+  si insertó; lanza `DuplicateEntryError` si la huella ya existe.
+  División de
   hoja 2+2 con separador = primera clave de la hoja derecha (se copia,
   queda en la hoja). División interna promueve la clave media, que no
   permanece en ningún nodo resultante. Si se divide la raíz, crece un
@@ -124,13 +146,26 @@ hasta 3 entradas (varios registros pueden compartir clave timestamp).
   (raíz, huellas, contador) con `pickle`; escritura atómica
   (`logs.db.tmp` + `os.replace` + `fsync`). `load()` reconstruye un
   candidato, ejecuta `validar_estructura()` y solo aplica el estado si
-  es válido.
+  es válido; devuelve `True` o lanza `StorageCorruptionError` sin tocar
+  el estado vigente. `save()` conserva el contrato `(correcto, motivo)`.
  
 ## 7. Interfaz de consola (`main.py`)
  
-Menú de 9 opciones que orquesta `LogParser` y `BPlusTree` directamente:
+`main.py` contiene solo interacción de consola: menú, entrada de datos,
+despacho y visualización de resultados. La lógica de negocio vive en
+módulos separados:
+
+- **`ingesta/ingestor.py`** — `Ingestor.ingestar_archivo(ruta, arbol,
+  parser)`: abre y lee el archivo, procesa línea por línea con
+  `LogParser`, inserta los válidos en `BPlusTree` y contabiliza
+  válidos/inválidos/duplicados. Cada línea problemática se registra y
+  el lote continúa; los errores de sistema operativo y de codificación
+  se propagan al llamador.
+- **`reportes.py`** — los tres reportes con su agregación interna.
+
+El menú de 9 opciones orquesta estos componentes:
  
-1. **Cargar archivo**: línea por línea; informa válidos, inválidos
+1. **Cargar archivo**: delega en `Ingestor`; informa válidos, inválidos
    (número de línea y motivo) y duplicados. Si el archivo no existe,
    cancela sin tocar el árbol.
 2. **Buscar por timestamp** → `search()`.
@@ -139,7 +174,7 @@ Menú de 9 opciones que orquesta `LogParser` y `BPlusTree` directamente:
    de llamar a `range_search()`.
 4. **Paginar** → bloques de 50 sobre los últimos resultados.
 5. **Exportar CSV** → encabezado `COLUMNAS_CSV` + `a_fila()`.
-6. **Reportes**:
+6. **Reportes** (implementados en `reportes.py`):
    - *Por servicio*: eventos, errores, % de fallos y último error por
      servicio (solo registros que poseen servicio).
    - *Corte diario*: totales por fecha/origen/nivel aprovechando el
@@ -203,29 +238,39 @@ python main.py                            # aplicación de consola
 python -m unittest discover -s test -t .  # suite de tests
 python load_test.py                       # prueba de carga completa
 python load_test.py 50000                 # un tamaño puntual
+python prueba_general.py                  # demo: carga, búsqueda y reportes
+python prueba_busqueda_compleja.py        # demo: rango multi-hoja
+python prueba_persistencia.py             # demo: guardado y recuperación
 ```
 
 ## 10. Pruebas
-**49 tests** con `unittest`, organizados por componente y mapeados a los
+**54 tests** con `unittest`, organizados por componente y mapeados a los
 casos de prueba CP del Anexo A:
  
-- **Modelo**: `LogEntry` no instanciable, niveles por status, huellas,
-  `a_fila()` de 18 columnas.
+- **Excepciones**: toda la jerarquía `LogSenseError` hereda de
+  `Exception`.
+- **Modelo**: `LogEntry` no instanciable, `BrowserLog`/`ApiLog` son
+  `HttpLog` con `nivel()` compartido, huellas, `a_fila()` de 18
+  columnas.
 - **Parser**: 4 formatos, normalizaciones (servicio, severidad,
-  timestamp), rechazos con motivo.
+  timestamp) y lanzamientos de `UnknownLogFormatError`,
+  `InvalidTimestampError` e `InvalidRecordError`.
+- **Ingestor**: lote mixto con contadores correctos (válidos,
+  inválidos con número de línea, duplicados), archivo inexistente que
+  propaga `OSError`.
 - **LeafNode**: agrupación por clave, orden, `find_exact`,
   `find_range`, `split()` directo (sin desborde y división 2+2 con
   `next`).
 - **InternalNode**: `find_child`, `insert_separator`, split con clave
   media.
-- **BPlusTree**: inserción, duplicados, división de hoja, árbol grande
-  con `validar_estructura()`, rangos entre hojas, divisiones internas
-  y cambio de raíz.
+- **BPlusTree**: inserción, `DuplicateEntryError`, división de hoja,
+  árbol grande con `validar_estructura()`, rangos entre hojas,
+  divisiones internas y cambio de raíz.
 - **Persistencia**: roundtrip con los 4 tipos, archivo inexistente,
   archivo corrupto que no pisa estado, guardado fallido que conserva
   snapshot, `PermissionError` en guardado y recuperación, snapshot
-  vacío, snapshot truncado y versión incompatible, todos rechazados sin
-  sustituir el estado vigente.
+  vacío, snapshot truncado y versión incompatible, todos rechazados con
+  `StorageCorruptionError` sin sustituir el estado vigente.
 - **Errores de entrada**: ruta inexistente (CP-29), `PermissionError`
   al abrir y `UnicodeDecodeError` durante la lectura, con cancelación
   controlada.
@@ -262,8 +307,10 @@ load_test.py genera registros sintéticos con timestamps únicos consecutivos (p
   extrapolan a una implementación paginada.
 
 ## 12. Decisiones de diseño
-- **Sin fachada ni servicios**: la interfaz llama directamente a
-  `LogParser` y `BPlusTree`, según la memoria técnica.
+- **Separación por responsabilidad**: `main.py` solo interactúa con la
+  consola; la ingesta vive en `Ingestor` y los reportes en `reportes.py`.
+  No hay fachada ni frameworks: cada módulo expone funciones/clases
+  simples que el menú invoca directamente.
 - **Huella SHA-256** sobre campos normalizados: deduplicación
   determinista; dos eventos idénticos en contenido son duplicados
   (limitación aceptada por la consigna).
@@ -271,6 +318,9 @@ load_test.py genera registros sintéticos con timestamps únicos consecutivos (p
   lexicográfica equivalente a cronológica.
 - **Pickle para persistencia**: snapshot completo del árbol; el árbol
   sigue siendo en RAM y `logs.db` solo guarda el último estado.
+  Alternativa documentada: serialización JSON requeriría reconstruir
+  los objetos `LogEntry` manualmente (el esquema CSV ya define el
+  formato de cada fila), a costa de más código de (de)serialización.
 - **Firma de errores sin identificadores únicos**: excluye timestamp,
   tiempos, latencia, trace_id, session_id e IP para agrupar el mismo
   problema ocurrido en distintos instantes.

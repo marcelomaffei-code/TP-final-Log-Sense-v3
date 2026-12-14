@@ -2,60 +2,65 @@ import csv
 import math
 from datetime import datetime
 
+from errores import (
+    InvalidRecordError,
+    InvalidTimestampError,
+    UnknownLogFormatError
+)
 from dominio.alert_log import AlertLog
 from dominio.api_log import ApiLog
 from dominio.audit_log import AuditLog
 from dominio.browser_log import BrowserLog
 
+
 class LogParser:
-    """Interpreta, valida y normaliza una linea de entrada."""
+    """Interpreta, valida y normaliza una linea de entrada.
+
+    parse() devuelve un LogEntry valido o lanza una excepcion
+    de la jerarquia LogSenseError.
+    """
 
     def parse(self, linea):
-        """  Convierte una linea en un objeto LogEntry concreto.
-        Devuelve:
-            (registro, None) cuando la linea es valida.
-            (None, motivo) cuando la linea debe rechazarse.
+        """ Convierte una linea en un objeto LogEntry concreto.
+        Lanza:
+            UnknownLogFormatError si el formato no es reconocido.
+            InvalidTimestampError si el timestamp es invalido.
+            InvalidRecordError si algun campo no supera la validacion.
         """
-        registro = None
-        motivo = None
+        if linea is None:
+            raise InvalidRecordError("La linea no puede ser nula.")
 
-        try:
-            if linea is None:
-                raise ValueError("La linea no puede ser nula.")
+        linea_limpia = linea.strip()
 
-            linea_limpia = linea.strip()
+        if linea_limpia == "":
+            raise InvalidRecordError("La linea no puede estar vacia.")
 
-            if linea_limpia == "":
-                raise ValueError("La linea no puede estar vacia.")
+        campos = self._separar_columnas(linea_limpia)
+        origen = self._obtener_origen(campos)
 
-            campos = self._separar_columnas(linea_limpia)
-            origen = self._obtener_origen(campos)
+        if origen == "BROWSER":
+            return self._parsear_browser(campos)
+        if origen == "API":
+            return self._parsear_api(campos)
+        if origen == "ALERT":
+            return self._parsear_alert(campos)
+        if origen == "AUDIT":
+            return self._parsear_audit(campos)
 
-            if origen == "BROWSER":
-                registro = self._parsear_browser(campos)
-            elif origen == "API":
-                registro = self._parsear_api(campos)
-            elif origen == "ALERT":
-                registro = self._parsear_alert(campos)
-            elif origen == "AUDIT":
-                registro = self._parsear_audit(campos)
-            else:
-                raise ValueError(
-                    "El formato del registro es desconocido."
-                )
-
-        except (ValueError, csv.Error) as error:
-            motivo = str(error)
-
-        return registro, motivo
+        raise UnknownLogFormatError(
+            "El formato del registro es desconocido."
+        )
 
     def _separar_columnas(self, linea):
-        lector = csv.reader(
-            (linea,),
-            skipinitialspace=True,
-            strict=True
-        )
-        campos = next(lector)
+        try:
+            lector = csv.reader(
+                (linea,),
+                skipinitialspace=True,
+                strict=True
+            )
+            campos = next(lector)
+        except csv.Error as error:
+            raise InvalidRecordError(str(error))
 
         indice = 0
 
@@ -67,20 +72,24 @@ class LogParser:
 
     def _obtener_origen(self, campos):
         if len(campos) == 0:
-            raise ValueError("La linea no contiene columnas.")
+            raise InvalidRecordError("La linea no contiene columnas.")
 
         origen = campos[0].strip().upper()
 
         if origen == "":
-            raise ValueError("El origen es obligatorio.")
+            raise InvalidRecordError("El origen es obligatorio.")
 
         return origen
 
-    def _parsear_browser(self, campos):
-        self._validar_cantidad(campos, 8, "Browser")
-        self._validar_obligatorios(campos, "Browser")
+    def _campos_base(self, campos, cantidad_esperada, origen):
+        """Validaciones comunes a los cuatro formatos."""
+        self._validar_cantidad(campos, cantidad_esperada, origen)
+        self._validar_obligatorios(campos, origen)
+        return normalizar_timestamp(campos[1])
 
-        timestamp = normalizar_timestamp(campos[1])
+    def _parsear_browser(self, campos):
+        timestamp = self._campos_base(campos, 8, "Browser")
+
         navegador = limpiar_texto(campos[2])
         metodo_http = normalizar_metodo_http(campos[3])
         endpoint = limpiar_texto(campos[4])
@@ -112,10 +121,8 @@ class LogParser:
         )
 
     def _parsear_api(self, campos):
-        self._validar_cantidad(campos, 9, "API")
-        self._validar_obligatorios(campos, "API")
+        timestamp = self._campos_base(campos, 9, "API")
 
-        timestamp = normalizar_timestamp(campos[1])
         servicio = normalizar_servicio(campos[2])
         metodo_http = normalizar_metodo_http(campos[3])
         endpoint = limpiar_texto(campos[4])
@@ -146,10 +153,8 @@ class LogParser:
         )
 
     def _parsear_alert(self, campos):
-        self._validar_cantidad(campos, 6, "Alert")
-        self._validar_obligatorios(campos, "Alert")
+        timestamp = self._campos_base(campos, 6, "Alert")
 
-        timestamp = normalizar_timestamp(campos[1])
         servicio = normalizar_servicio(campos[2])
         severidad = normalizar_severidad(campos[3])
         mensaje = limpiar_texto(campos[4])
@@ -165,10 +170,8 @@ class LogParser:
         )
 
     def _parsear_audit(self, campos):
-        self._validar_cantidad(campos, 6, "Audit")
-        self._validar_obligatorios(campos, "Audit")
+        timestamp = self._campos_base(campos, 6, "Audit")
 
-        timestamp = normalizar_timestamp(campos[1])
         usuario = limpiar_texto(campos[2])
         accion = limpiar_texto(campos[3]).upper()
         objetivo = limpiar_texto(campos[4])
@@ -195,7 +198,7 @@ class LogParser:
                 + str(cantidad_recibida)
                 + "."
             )
-            raise ValueError(mensaje)
+            raise InvalidRecordError(mensaje)
 
     def _validar_obligatorios(self, campos, origen):
         indice = 0
@@ -209,9 +212,10 @@ class LogParser:
                     + origen
                     + " es obligatorio."
                 )
-                raise ValueError(mensaje)
+                raise InvalidRecordError(mensaje)
 
             indice += 1
+
 
 def limpiar_texto(valor):
     """Elimina espacios exteriores y unifica espacios consecutivos."""
@@ -236,6 +240,7 @@ def limpiar_texto(valor):
 
     return resultado
 
+
 def normalizar_timestamp(valor):
     """Convierte una fecha admitida al formato ISO 8601 del sistema."""
     texto = valor.strip()
@@ -259,9 +264,10 @@ def normalizar_timestamp(valor):
         indice += 1
 
     if fecha is None:
-        raise ValueError("El timestamp es invalido.")
+        raise InvalidTimestampError("El timestamp es invalido.")
 
     return fecha.strftime("%Y-%m-%dT%H:%M:%SZ")
+
 
 def normalizar_servicio(valor):
     """
@@ -289,9 +295,10 @@ def normalizar_servicio(valor):
     resultado = resultado.strip("_")
 
     if resultado == "":
-        raise ValueError("El servicio es obligatorio.")
+        raise InvalidRecordError("El servicio es obligatorio.")
 
     return resultado
+
 
 def normalizar_severidad(valor):
     """Reduce las variantes al conjunto de severidades admitidas."""
@@ -321,20 +328,22 @@ def normalizar_severidad(valor):
         indice += 1
 
     if not encontrada:
-        raise ValueError(
+        raise InvalidRecordError(
             "La severidad no pertenece al conjunto admitido."
         )
 
     return severidad
+
 
 def normalizar_metodo_http(valor):
     """Limpia el metodo HTTP y lo convierte a mayusculas."""
     metodo = limpiar_texto(valor).upper()
 
     if metodo == "":
-        raise ValueError("El metodo HTTP es obligatorio.")
+        raise InvalidRecordError("El metodo HTTP es obligatorio.")
 
     return metodo
+
 
 def convertir_entero(valor, nombre_campo):
     """Convierte un campo textual a entero."""
@@ -342,9 +351,10 @@ def convertir_entero(valor, nombre_campo):
         numero = int(valor)
     except ValueError:
         mensaje = "El campo " + nombre_campo + " debe ser entero."
-        raise ValueError(mensaje)
+        raise InvalidRecordError(mensaje)
 
     return numero
+
 
 def convertir_numero(valor, nombre_campo):
     """Convierte un campo textual a numero real finito."""
@@ -352,7 +362,7 @@ def convertir_numero(valor, nombre_campo):
         numero = float(valor)
     except ValueError:
         mensaje = "El campo " + nombre_campo + " debe ser numerico."
-        raise ValueError(mensaje)
+        raise InvalidRecordError(mensaje)
 
     if not math.isfinite(numero):
         mensaje = (
@@ -360,16 +370,18 @@ def convertir_numero(valor, nombre_campo):
             + nombre_campo
             + " debe ser un numero finito."
         )
-        raise ValueError(mensaje)
+        raise InvalidRecordError(mensaje)
 
     return numero
+
 
 def validar_codigo_estado(codigo_estado):
     """Valida el rango general de un codigo de estado HTTP."""
     if codigo_estado < 100 or codigo_estado > 599:
-        raise ValueError(
+        raise InvalidRecordError(
             "El codigo de estado debe estar entre 100 y 599."
         )
+
 
 def validar_numero_no_negativo(numero, nombre_campo):
     """Rechaza tiempos y latencias negativos."""
@@ -379,4 +391,4 @@ def validar_numero_no_negativo(numero, nombre_campo):
             + nombre_campo
             + " no puede ser negativo."
         )
-        raise ValueError(mensaje)
+        raise InvalidRecordError(mensaje)
