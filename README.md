@@ -60,6 +60,9 @@ TP-final-Log-Sense/
 ├── prueba_general.py        # Demo de defensa: carga, búsqueda y reportes
 ├── prueba_busqueda_compleja.py  # Demo: rango que atraviesa varias hojas
 ├── prueba_persistencia.py   # Demo: guardado y recuperación del estado
+├── install.sh               # Instalación en EC2 (verifica Python >= 3.11)
+├── start_service.sh         # Corrida de extremo a extremo en el servidor
+├── DESPLIEGUE_AWS.md        # Guía de despliegue en EC2
 ├── load_test.py             # Prueba de carga (1k a 100k registros)
 ├── logs.db                  # Snapshot persistido (se genera al guardar)
 └── README.md
@@ -241,6 +244,9 @@ python load_test.py 50000                 # un tamaño puntual
 python prueba_general.py                  # demo: carga, búsqueda y reportes
 python prueba_busqueda_compleja.py        # demo: rango multi-hoja
 python prueba_persistencia.py             # demo: guardado y recuperación
+
+# Despliegue en AWS EC2 (ver DESPLIEGUE_AWS.md)
+./install.sh && ./start_service.sh        # en la instancia Linux
 ```
 
 ## 10. Pruebas

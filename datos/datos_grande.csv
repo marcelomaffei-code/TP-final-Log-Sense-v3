@@ -1,0 +1,405 @@
+BROWSER,2026-01-10 00:00:00,Chrome,GET,/home,200,50,sess-0000
+API,2026-01-10T00:07:00Z,pagos,PUT,/status,200,11,trace-0001,ok
+ALERT,2026-01-10 00:14:02,auth,error,evento numero 2,host-03
+AUDIT,2026-01-10T00:21:00Z,sofia.lopez,DELETE,/home,10.0.0.4
+BROWSER,2026-01-10 00:28:04,Chrome,GET,/charge,400,54,sess-0004
+API,2026-01-10T00:35:00Z,pagos,PUT,/users,404,15,trace-0005,ok
+ALERT,2026-01-10 00:42:06,auth,error,evento numero 6,host-01
+AUDIT,2026-01-10T00:49:00Z,sofia.lopez,DELETE,/charge,10.0.0.8
+BROWSER,2026-01-10 00:56:08,Chrome,GET,/login,503,58,sess-0008
+API,2026-01-10T01:03:00Z,pagos,PUT,/health,200,19,trace-0009,ok
+ALERT,2026-01-10 01:10:10,auth,error,evento numero 10,host-02
+AUDIT,2026-01-10T01:17:00Z,sofia.lopez,DELETE,/login,10.0.0.2
+BROWSER,2026-01-10 01:24:12,Chrome,GET,/home,201,62,sess-0012
+API,2026-01-10T01:31:00Z,pagos,PUT,/status,401,23,trace-0013,ok
+ALERT,2026-01-10 01:38:14,auth,error,evento numero 14,host-03
+AUDIT,2026-01-10T01:45:00Z,sofia.lopez,DELETE,/home,10.0.0.6
+BROWSER,2026-01-10 01:52:16,Chrome,GET,/charge,500,66,sess-0016
+API,2026-01-10T01:59:00Z,pagos,PUT,/users,200,27,trace-0017,ok
+ALERT,2026-01-10 02:06:18,auth,error,evento numero 18,host-01
+AUDIT,2026-01-10T02:13:00Z,sofia.lopez,DELETE,/charge,10.0.0.10
+BROWSER,2026-01-10 02:20:20,Chrome,GET,/login,200,70,sess-0020
+API,2026-01-10T02:27:00Z,pagos,PUT,/health,400,31,trace-0021,ok
+ALERT,2026-01-10 02:34:22,auth,error,evento numero 22,host-02
+AUDIT,2026-01-10T02:41:00Z,sofia.lopez,DELETE,/login,10.0.0.4
+BROWSER,2026-01-10 02:48:24,Chrome,GET,/home,404,74,sess-0024
+API,2026-01-10T02:55:00Z,pagos,PUT,/status,503,35,trace-0025,error interno
+ALERT,2026-01-10 03:02:26,auth,error,evento numero 26,host-03
+AUDIT,2026-01-10T03:09:00Z,sofia.lopez,DELETE,/home,10.0.0.8
+BROWSER,2026-01-10 03:16:28,Chrome,GET,/charge,200,78,sess-0028
+API,2026-01-10T03:23:00Z,pagos,PUT,/users,201,39,trace-0029,ok
+ALERT,2026-01-10 03:30:30,auth,error,evento numero 30,host-01
+AUDIT,2026-01-10T03:37:00Z,sofia.lopez,DELETE,/charge,10.0.0.2
+BROWSER,2026-01-10 03:44:32,Chrome,GET,/login,401,82,sess-0032
+API,2026-01-10T03:51:00Z,pagos,PUT,/health,500,43,trace-0033,error interno
+ALERT,2026-01-10 03:58:34,auth,error,evento numero 34,host-02
+AUDIT,2026-01-10T04:05:00Z,sofia.lopez,DELETE,/login,10.0.0.6
+BROWSER,2026-01-10 04:12:36,Chrome,GET,/home,200,86,sess-0036
+API,2026-01-10T04:19:00Z,pagos,PUT,/status,200,47,trace-0037,ok
+ALERT,2026-01-10 04:26:38,auth,error,evento numero 38,host-03
+AUDIT,2026-01-10T04:33:00Z,sofia.lopez,DELETE,/home,10.0.0.10
+BROWSER,2026-01-10 04:40:40,Chrome,GET,/charge,400,90,sess-0040
+API,2026-01-10T04:47:00Z,pagos,PUT,/users,404,51,trace-0041,ok
+ALERT,2026-01-10 04:54:42,auth,error,evento numero 42,host-01
+AUDIT,2026-01-10T05:01:00Z,sofia.lopez,DELETE,/charge,10.0.0.4
+BROWSER,2026-01-10 05:08:44,Chrome,GET,/login,503,94,sess-0044
+API,2026-01-10T05:15:00Z,pagos,PUT,/health,200,55,trace-0045,ok
+ALERT,2026-01-10 05:22:46,auth,error,evento numero 46,host-02
+AUDIT,2026-01-10T05:29:00Z,sofia.lopez,DELETE,/login,10.0.0.8
+BROWSER,2026-01-10 05:36:48,Chrome,GET,/home,201,98,sess-0048
+API,2026-01-10T05:43:00Z,pagos,PUT,/status,401,59,trace-0049,ok
+ALERT,2026-01-10 05:50:50,auth,error,evento numero 50,host-03
+AUDIT,2026-01-10T05:57:00Z,sofia.lopez,DELETE,/home,10.0.0.2
+BROWSER,2026-01-10 06:04:52,Chrome,GET,/charge,500,102,sess-0052
+API,2026-01-10T06:11:00Z,pagos,PUT,/users,200,63,trace-0053,ok
+ALERT,2026-01-10 06:18:54,auth,error,evento numero 54,host-01
+AUDIT,2026-01-10T06:25:00Z,sofia.lopez,DELETE,/charge,10.0.0.6
+BROWSER,2026-01-10 06:32:56,Chrome,GET,/login,200,106,sess-0056
+API,2026-01-10T06:39:00Z,pagos,PUT,/health,400,67,trace-0057,ok
+ALERT,2026-01-10 06:46:58,auth,error,evento numero 58,host-02
+AUDIT,2026-01-10T06:53:00Z,sofia.lopez,DELETE,/login,10.0.0.10
+BROWSER,2026-01-10 07:00:00,Chrome,GET,/home,404,110,sess-0060
+API,2026-01-10T07:07:00Z,pagos,PUT,/status,503,71,trace-0061,error interno
+ALERT,2026-01-10 07:14:02,auth,error,evento numero 62,host-03
+AUDIT,2026-01-10T07:21:00Z,sofia.lopez,DELETE,/home,10.0.0.4
+BROWSER,2026-01-10 07:28:04,Chrome,GET,/charge,200,114,sess-0064
+API,2026-01-10T07:35:00Z,pagos,PUT,/users,201,75,trace-0065,ok
+ALERT,2026-01-10 07:42:06,auth,error,evento numero 66,host-01
+AUDIT,2026-01-10T07:49:00Z,sofia.lopez,DELETE,/charge,10.0.0.8
+BROWSER,2026-01-10 07:56:08,Chrome,GET,/login,401,118,sess-0068
+API,2026-01-10T08:03:00Z,pagos,PUT,/health,500,79,trace-0069,error interno
+ALERT,2026-01-10 08:10:10,auth,error,evento numero 70,host-02
+AUDIT,2026-01-10T08:17:00Z,sofia.lopez,DELETE,/login,10.0.0.2
+BROWSER,2026-01-10 08:24:12,Chrome,GET,/home,200,122,sess-0072
+API,2026-01-10T08:31:00Z,pagos,PUT,/status,200,83,trace-0073,ok
+ALERT,2026-01-10 08:38:14,auth,error,evento numero 74,host-03
+AUDIT,2026-01-10T08:45:00Z,sofia.lopez,DELETE,/home,10.0.0.6
+BROWSER,2026-01-10 08:52:16,Chrome,GET,/charge,400,126,sess-0076
+API,2026-01-10T08:59:00Z,pagos,PUT,/users,404,87,trace-0077,ok
+ALERT,2026-01-10 09:06:18,auth,error,evento numero 78,host-01
+AUDIT,2026-01-10T09:13:00Z,sofia.lopez,DELETE,/charge,10.0.0.10
+BROWSER,2026-01-10 09:20:20,Chrome,GET,/login,503,130,sess-0080
+API,2026-01-10T09:27:00Z,pagos,PUT,/health,200,91,trace-0081,ok
+ALERT,2026-01-10 09:34:22,auth,error,evento numero 82,host-02
+AUDIT,2026-01-10T09:41:00Z,sofia.lopez,DELETE,/login,10.0.0.4
+BROWSER,2026-01-10 09:48:24,Chrome,GET,/home,201,134,sess-0084
+API,2026-01-10T09:55:00Z,pagos,PUT,/status,401,95,trace-0085,ok
+ALERT,2026-01-10 10:02:26,auth,error,evento numero 86,host-03
+AUDIT,2026-01-10T10:09:00Z,sofia.lopez,DELETE,/home,10.0.0.8
+BROWSER,2026-01-10 10:16:28,Chrome,GET,/charge,500,138,sess-0088
+API,2026-01-10T10:23:00Z,pagos,PUT,/users,200,99,trace-0089,ok
+ALERT,2026-01-10 10:30:30,auth,error,evento numero 90,host-01
+AUDIT,2026-01-10T10:37:00Z,sofia.lopez,DELETE,/charge,10.0.0.2
+BROWSER,2026-01-10 10:44:32,Chrome,GET,/login,200,142,sess-0092
+API,2026-01-10T10:51:00Z,pagos,PUT,/health,400,103,trace-0093,ok
+ALERT,2026-01-10 10:58:34,auth,error,evento numero 94,host-02
+AUDIT,2026-01-10T11:05:00Z,sofia.lopez,DELETE,/login,10.0.0.6
+BROWSER,2026-01-10 11:12:36,Chrome,GET,/home,404,146,sess-0096
+API,2026-01-10T11:19:00Z,pagos,PUT,/status,503,107,trace-0097,error interno
+ALERT,2026-01-10 11:26:38,auth,error,evento numero 98,host-03
+AUDIT,2026-01-10T11:33:00Z,sofia.lopez,DELETE,/home,10.0.0.10
+BROWSER,2026-01-10 11:40:40,Chrome,GET,/charge,200,150,sess-0100
+API,2026-01-10T11:47:00Z,pagos,PUT,/users,201,111,trace-0101,ok
+ALERT,2026-01-10 11:54:42,auth,error,evento numero 102,host-01
+AUDIT,2026-01-10T12:01:00Z,sofia.lopez,DELETE,/charge,10.0.0.4
+BROWSER,2026-01-10 12:08:44,Chrome,GET,/login,401,154,sess-0104
+API,2026-01-10T12:15:00Z,pagos,PUT,/health,500,115,trace-0105,error interno
+ALERT,2026-01-10 12:22:46,auth,error,evento numero 106,host-02
+AUDIT,2026-01-10T12:29:00Z,sofia.lopez,DELETE,/login,10.0.0.8
+BROWSER,2026-01-10 12:36:48,Chrome,GET,/home,200,158,sess-0108
+API,2026-01-10T12:43:00Z,pagos,PUT,/status,200,119,trace-0109,ok
+ALERT,2026-01-10 12:50:50,auth,error,evento numero 110,host-03
+AUDIT,2026-01-10T12:57:00Z,sofia.lopez,DELETE,/home,10.0.0.2
+BROWSER,2026-01-10 13:04:52,Chrome,GET,/charge,400,162,sess-0112
+API,2026-01-10T13:11:00Z,pagos,PUT,/users,404,123,trace-0113,ok
+ALERT,2026-01-10 13:18:54,auth,error,evento numero 114,host-01
+AUDIT,2026-01-10T13:25:00Z,sofia.lopez,DELETE,/charge,10.0.0.6
+BROWSER,2026-01-10 13:32:56,Chrome,GET,/login,503,166,sess-0116
+API,2026-01-10T13:39:00Z,pagos,PUT,/health,200,127,trace-0117,ok
+ALERT,2026-01-10 13:46:58,auth,error,evento numero 118,host-02
+AUDIT,2026-01-10T13:53:00Z,sofia.lopez,DELETE,/login,10.0.0.10
+BROWSER,2026-01-10 14:00:00,Chrome,GET,/home,201,170,sess-0120
+API,2026-01-10T14:07:00Z,pagos,PUT,/status,401,131,trace-0121,ok
+ALERT,2026-01-10 14:14:02,auth,error,evento numero 122,host-03
+AUDIT,2026-01-10T14:21:00Z,sofia.lopez,DELETE,/home,10.0.0.4
+BROWSER,2026-01-10 14:28:04,Chrome,GET,/charge,500,174,sess-0124
+API,2026-01-10T14:35:00Z,pagos,PUT,/users,200,135,trace-0125,ok
+ALERT,2026-01-10 14:42:06,auth,error,evento numero 126,host-01
+AUDIT,2026-01-10T14:49:00Z,sofia.lopez,DELETE,/charge,10.0.0.8
+BROWSER,2026-01-10 14:56:08,Chrome,GET,/login,200,178,sess-0128
+API,2026-01-10T15:03:00Z,pagos,PUT,/health,400,139,trace-0129,ok
+ALERT,2026-01-10 15:10:10,auth,error,evento numero 130,host-02
+AUDIT,2026-01-10T15:17:00Z,sofia.lopez,DELETE,/login,10.0.0.2
+BROWSER,2026-01-10 15:24:12,Chrome,GET,/home,404,182,sess-0132
+API,2026-01-10T15:31:00Z,pagos,PUT,/status,503,143,trace-0133,error interno
+ALERT,2026-01-10 15:38:14,auth,error,evento numero 134,host-03
+AUDIT,2026-01-10T15:45:00Z,sofia.lopez,DELETE,/home,10.0.0.6
+BROWSER,2026-01-10 15:52:16,Chrome,GET,/charge,200,186,sess-0136
+API,2026-01-10T15:59:00Z,pagos,PUT,/users,201,147,trace-0137,ok
+ALERT,2026-01-10 16:06:18,auth,error,evento numero 138,host-01
+AUDIT,2026-01-10T16:13:00Z,sofia.lopez,DELETE,/charge,10.0.0.10
+BROWSER,2026-01-10 16:20:20,Chrome,GET,/login,401,190,sess-0140
+API,2026-01-10T16:27:00Z,pagos,PUT,/health,500,151,trace-0141,error interno
+ALERT,2026-01-10 16:34:22,auth,error,evento numero 142,host-02
+AUDIT,2026-01-10T16:41:00Z,sofia.lopez,DELETE,/login,10.0.0.4
+BROWSER,2026-01-10 16:48:24,Chrome,GET,/home,200,194,sess-0144
+API,2026-01-10T16:55:00Z,pagos,PUT,/status,200,155,trace-0145,ok
+ALERT,2026-01-10 17:02:26,auth,error,evento numero 146,host-03
+AUDIT,2026-01-10T17:09:00Z,sofia.lopez,DELETE,/home,10.0.0.8
+BROWSER,2026-01-10 17:16:28,Chrome,GET,/charge,400,198,sess-0148
+API,2026-01-10T17:23:00Z,pagos,PUT,/users,404,159,trace-0149,ok
+ALERT,2026-01-10 17:30:30,auth,error,evento numero 150,host-01
+AUDIT,2026-01-10T17:37:00Z,sofia.lopez,DELETE,/charge,10.0.0.2
+BROWSER,2026-01-10 17:44:32,Chrome,GET,/login,503,202,sess-0152
+API,2026-01-10T17:51:00Z,pagos,PUT,/health,200,163,trace-0153,ok
+ALERT,2026-01-10 17:58:34,auth,error,evento numero 154,host-02
+AUDIT,2026-01-10T18:05:00Z,sofia.lopez,DELETE,/login,10.0.0.6
+BROWSER,2026-01-10 18:12:36,Chrome,GET,/home,201,206,sess-0156
+API,2026-01-10T18:19:00Z,pagos,PUT,/status,401,167,trace-0157,ok
+ALERT,2026-01-10 18:26:38,auth,error,evento numero 158,host-03
+AUDIT,2026-01-10T18:33:00Z,sofia.lopez,DELETE,/home,10.0.0.10
+BROWSER,2026-01-11 18:40:40,Chrome,GET,/charge,500,210,sess-0160
+API,2026-01-11T18:47:00Z,pagos,PUT,/users,200,171,trace-0161,ok
+ALERT,2026-01-11 18:54:42,auth,error,evento numero 162,host-01
+AUDIT,2026-01-11T19:01:00Z,sofia.lopez,DELETE,/charge,10.0.0.4
+BROWSER,2026-01-11 19:08:44,Chrome,GET,/login,200,214,sess-0164
+API,2026-01-11T19:15:00Z,pagos,PUT,/health,400,175,trace-0165,ok
+ALERT,2026-01-11 19:22:46,auth,error,evento numero 166,host-02
+AUDIT,2026-01-11T19:29:00Z,sofia.lopez,DELETE,/login,10.0.0.8
+BROWSER,2026-01-11 19:36:48,Chrome,GET,/home,404,218,sess-0168
+API,2026-01-11T19:43:00Z,pagos,PUT,/status,503,179,trace-0169,error interno
+ALERT,2026-01-11 19:50:50,auth,error,evento numero 170,host-03
+AUDIT,2026-01-11T19:57:00Z,sofia.lopez,DELETE,/home,10.0.0.2
+BROWSER,2026-01-11 20:04:52,Chrome,GET,/charge,200,222,sess-0172
+API,2026-01-11T20:11:00Z,pagos,PUT,/users,201,183,trace-0173,ok
+ALERT,2026-01-11 20:18:54,auth,error,evento numero 174,host-01
+AUDIT,2026-01-11T20:25:00Z,sofia.lopez,DELETE,/charge,10.0.0.6
+BROWSER,2026-01-11 20:32:56,Chrome,GET,/login,401,226,sess-0176
+API,2026-01-11T20:39:00Z,pagos,PUT,/health,500,187,trace-0177,error interno
+ALERT,2026-01-11 20:46:58,auth,error,evento numero 178,host-02
+AUDIT,2026-01-11T20:53:00Z,sofia.lopez,DELETE,/login,10.0.0.10
+BROWSER,2026-01-11 21:00:00,Chrome,GET,/home,200,230,sess-0180
+API,2026-01-11T21:07:00Z,pagos,PUT,/status,200,191,trace-0181,ok
+ALERT,2026-01-11 21:14:02,auth,error,evento numero 182,host-03
+AUDIT,2026-01-11T21:21:00Z,sofia.lopez,DELETE,/home,10.0.0.4
+BROWSER,2026-01-11 21:28:04,Chrome,GET,/charge,400,234,sess-0184
+API,2026-01-11T21:35:00Z,pagos,PUT,/users,404,195,trace-0185,ok
+ALERT,2026-01-11 21:42:06,auth,error,evento numero 186,host-01
+AUDIT,2026-01-11T21:49:00Z,sofia.lopez,DELETE,/charge,10.0.0.8
+BROWSER,2026-01-11 21:56:08,Chrome,GET,/login,503,238,sess-0188
+API,2026-01-11T22:03:00Z,pagos,PUT,/health,200,199,trace-0189,ok
+ALERT,2026-01-11 22:10:10,auth,error,evento numero 190,host-02
+AUDIT,2026-01-11T22:17:00Z,sofia.lopez,DELETE,/login,10.0.0.2
+BROWSER,2026-01-11 22:24:12,Chrome,GET,/home,201,242,sess-0192
+API,2026-01-11T22:31:00Z,pagos,PUT,/status,401,203,trace-0193,ok
+ALERT,2026-01-11 22:38:14,auth,error,evento numero 194,host-03
+AUDIT,2026-01-11T22:45:00Z,sofia.lopez,DELETE,/home,10.0.0.6
+BROWSER,2026-01-11 22:52:16,Chrome,GET,/charge,500,246,sess-0196
+API,2026-01-11T22:59:00Z,pagos,PUT,/users,200,207,trace-0197,ok
+ALERT,2026-01-11 23:06:18,auth,error,evento numero 198,host-01
+AUDIT,2026-01-11T23:13:00Z,sofia.lopez,DELETE,/charge,10.0.0.10
+BROWSER,2026-01-11 23:20:20,Chrome,GET,/login,200,250,sess-0200
+API,2026-01-11T23:27:00Z,pagos,PUT,/health,400,211,trace-0201,ok
+ALERT,2026-01-11 23:34:22,auth,error,evento numero 202,host-02
+AUDIT,2026-01-11T23:41:00Z,sofia.lopez,DELETE,/login,10.0.0.4
+BROWSER,2026-01-11 23:48:24,Chrome,GET,/home,404,254,sess-0204
+API,2026-01-11T23:55:00Z,pagos,PUT,/status,503,215,trace-0205,error interno
+ALERT,2026-01-11 00:02:26,auth,error,evento numero 206,host-03
+AUDIT,2026-01-11T00:09:00Z,sofia.lopez,DELETE,/home,10.0.0.8
+BROWSER,2026-01-11 00:16:28,Chrome,GET,/charge,200,258,sess-0208
+API,2026-01-11T00:23:00Z,pagos,PUT,/users,201,219,trace-0209,ok
+ALERT,2026-01-11 00:30:30,auth,error,evento numero 210,host-01
+AUDIT,2026-01-11T00:37:00Z,sofia.lopez,DELETE,/charge,10.0.0.2
+BROWSER,2026-01-11 00:44:32,Chrome,GET,/login,401,262,sess-0212
+API,2026-01-11T00:51:00Z,pagos,PUT,/health,500,223,trace-0213,error interno
+ALERT,2026-01-11 00:58:34,auth,error,evento numero 214,host-02
+AUDIT,2026-01-11T01:05:00Z,sofia.lopez,DELETE,/login,10.0.0.6
+BROWSER,2026-01-11 01:12:36,Chrome,GET,/home,200,266,sess-0216
+API,2026-01-11T01:19:00Z,pagos,PUT,/status,200,227,trace-0217,ok
+ALERT,2026-01-11 01:26:38,auth,error,evento numero 218,host-03
+AUDIT,2026-01-11T01:33:00Z,sofia.lopez,DELETE,/home,10.0.0.10
+BROWSER,2026-01-11 01:40:40,Chrome,GET,/charge,400,270,sess-0220
+API,2026-01-11T01:47:00Z,pagos,PUT,/users,404,231,trace-0221,ok
+ALERT,2026-01-11 01:54:42,auth,error,evento numero 222,host-01
+AUDIT,2026-01-11T02:01:00Z,sofia.lopez,DELETE,/charge,10.0.0.4
+BROWSER,2026-01-11 02:08:44,Chrome,GET,/login,503,274,sess-0224
+API,2026-01-11T02:15:00Z,pagos,PUT,/health,200,235,trace-0225,ok
+ALERT,2026-01-11 02:22:46,auth,error,evento numero 226,host-02
+AUDIT,2026-01-11T02:29:00Z,sofia.lopez,DELETE,/login,10.0.0.8
+BROWSER,2026-01-11 02:36:48,Chrome,GET,/home,201,278,sess-0228
+API,2026-01-11T02:43:00Z,pagos,PUT,/status,401,239,trace-0229,ok
+ALERT,2026-01-11 02:50:50,auth,error,evento numero 230,host-03
+AUDIT,2026-01-11T02:57:00Z,sofia.lopez,DELETE,/home,10.0.0.2
+BROWSER,2026-01-11 03:04:52,Chrome,GET,/charge,500,282,sess-0232
+API,2026-01-11T03:11:00Z,pagos,PUT,/users,200,243,trace-0233,ok
+ALERT,2026-01-11 03:18:54,auth,error,evento numero 234,host-01
+AUDIT,2026-01-11T03:25:00Z,sofia.lopez,DELETE,/charge,10.0.0.6
+BROWSER,2026-01-11 03:32:56,Chrome,GET,/login,200,286,sess-0236
+API,2026-01-11T03:39:00Z,pagos,PUT,/health,400,247,trace-0237,ok
+ALERT,2026-01-11 03:46:58,auth,error,evento numero 238,host-02
+AUDIT,2026-01-11T03:53:00Z,sofia.lopez,DELETE,/login,10.0.0.10
+BROWSER,2026-01-11 04:00:00,Chrome,GET,/home,404,290,sess-0240
+API,2026-01-11T04:07:00Z,pagos,PUT,/status,503,251,trace-0241,error interno
+ALERT,2026-01-11 04:14:02,auth,error,evento numero 242,host-03
+AUDIT,2026-01-11T04:21:00Z,sofia.lopez,DELETE,/home,10.0.0.4
+BROWSER,2026-01-11 04:28:04,Chrome,GET,/charge,200,294,sess-0244
+API,2026-01-11T04:35:00Z,pagos,PUT,/users,201,255,trace-0245,ok
+ALERT,2026-01-11 04:42:06,auth,error,evento numero 246,host-01
+AUDIT,2026-01-11T04:49:00Z,sofia.lopez,DELETE,/charge,10.0.0.8
+BROWSER,2026-01-11 04:56:08,Chrome,GET,/login,401,298,sess-0248
+API,2026-01-11T05:03:00Z,pagos,PUT,/health,500,259,trace-0249,error interno
+ALERT,2026-01-11 05:10:10,auth,error,evento numero 250,host-02
+AUDIT,2026-01-11T05:17:00Z,sofia.lopez,DELETE,/login,10.0.0.2
+BROWSER,2026-01-11 05:24:12,Chrome,GET,/home,200,302,sess-0252
+API,2026-01-11T05:31:00Z,pagos,PUT,/status,200,263,trace-0253,ok
+ALERT,2026-01-11 05:38:14,auth,error,evento numero 254,host-03
+AUDIT,2026-01-11T05:45:00Z,sofia.lopez,DELETE,/home,10.0.0.6
+BROWSER,2026-01-11 05:52:16,Chrome,GET,/charge,400,306,sess-0256
+API,2026-01-11T05:59:00Z,pagos,PUT,/users,404,267,trace-0257,ok
+ALERT,2026-01-11 06:06:18,auth,error,evento numero 258,host-01
+AUDIT,2026-01-11T06:13:00Z,sofia.lopez,DELETE,/charge,10.0.0.10
+BROWSER,2026-01-11 06:20:20,Chrome,GET,/login,503,310,sess-0260
+API,2026-01-11T06:27:00Z,pagos,PUT,/health,200,271,trace-0261,ok
+ALERT,2026-01-11 06:34:22,auth,error,evento numero 262,host-02
+AUDIT,2026-01-11T06:41:00Z,sofia.lopez,DELETE,/login,10.0.0.4
+BROWSER,2026-01-11 06:48:24,Chrome,GET,/home,201,314,sess-0264
+API,2026-01-11T06:55:00Z,pagos,PUT,/status,401,275,trace-0265,ok
+ALERT,2026-01-11 07:02:26,auth,error,evento numero 266,host-03
+AUDIT,2026-01-11T07:09:00Z,sofia.lopez,DELETE,/home,10.0.0.8
+BROWSER,2026-01-11 07:16:28,Chrome,GET,/charge,500,318,sess-0268
+API,2026-01-11T07:23:00Z,pagos,PUT,/users,200,279,trace-0269,ok
+ALERT,2026-01-11 07:30:30,auth,error,evento numero 270,host-01
+AUDIT,2026-01-11T07:37:00Z,sofia.lopez,DELETE,/charge,10.0.0.2
+BROWSER,2026-01-11 07:44:32,Chrome,GET,/login,200,322,sess-0272
+API,2026-01-11T07:51:00Z,pagos,PUT,/health,400,283,trace-0273,ok
+ALERT,2026-01-11 07:58:34,auth,error,evento numero 274,host-02
+AUDIT,2026-01-11T08:05:00Z,sofia.lopez,DELETE,/login,10.0.0.6
+BROWSER,2026-01-11 08:12:36,Chrome,GET,/home,404,326,sess-0276
+API,2026-01-11T08:19:00Z,pagos,PUT,/status,503,287,trace-0277,error interno
+ALERT,2026-01-11 08:26:38,auth,error,evento numero 278,host-03
+AUDIT,2026-01-11T08:33:00Z,sofia.lopez,DELETE,/home,10.0.0.10
+BROWSER,2026-01-11 08:40:40,Chrome,GET,/charge,200,330,sess-0280
+API,2026-01-11T08:47:00Z,pagos,PUT,/users,201,291,trace-0281,ok
+ALERT,2026-01-11 08:54:42,auth,error,evento numero 282,host-01
+AUDIT,2026-01-11T09:01:00Z,sofia.lopez,DELETE,/charge,10.0.0.4
+BROWSER,2026-01-11 09:08:44,Chrome,GET,/login,401,334,sess-0284
+API,2026-01-11T09:15:00Z,pagos,PUT,/health,500,295,trace-0285,error interno
+ALERT,2026-01-11 09:22:46,auth,error,evento numero 286,host-02
+AUDIT,2026-01-11T09:29:00Z,sofia.lopez,DELETE,/login,10.0.0.8
+BROWSER,2026-01-11 09:36:48,Chrome,GET,/home,200,338,sess-0288
+API,2026-01-11T09:43:00Z,pagos,PUT,/status,200,299,trace-0289,ok
+ALERT,2026-01-11 09:50:50,auth,error,evento numero 290,host-03
+AUDIT,2026-01-11T09:57:00Z,sofia.lopez,DELETE,/home,10.0.0.2
+BROWSER,2026-01-11 10:04:52,Chrome,GET,/charge,400,342,sess-0292
+API,2026-01-11T10:11:00Z,pagos,PUT,/users,404,303,trace-0293,ok
+ALERT,2026-01-11 10:18:54,auth,error,evento numero 294,host-01
+AUDIT,2026-01-11T10:25:00Z,sofia.lopez,DELETE,/charge,10.0.0.6
+BROWSER,2026-01-11 10:32:56,Chrome,GET,/login,503,346,sess-0296
+API,2026-01-11T10:39:00Z,pagos,PUT,/health,200,307,trace-0297,ok
+ALERT,2026-01-11 10:46:58,auth,error,evento numero 298,host-02
+AUDIT,2026-01-11T10:53:00Z,sofia.lopez,DELETE,/login,10.0.0.10
+BROWSER,2026-01-11 11:00:00,Chrome,GET,/home,201,350,sess-0300
+API,2026-01-11T11:07:00Z,pagos,PUT,/status,401,311,trace-0301,ok
+ALERT,2026-01-11 11:14:02,auth,error,evento numero 302,host-03
+AUDIT,2026-01-11T11:21:00Z,sofia.lopez,DELETE,/home,10.0.0.4
+BROWSER,2026-01-11 11:28:04,Chrome,GET,/charge,500,354,sess-0304
+API,2026-01-11T11:35:00Z,pagos,PUT,/users,200,315,trace-0305,ok
+ALERT,2026-01-11 11:42:06,auth,error,evento numero 306,host-01
+AUDIT,2026-01-11T11:49:00Z,sofia.lopez,DELETE,/charge,10.0.0.8
+BROWSER,2026-01-11 11:56:08,Chrome,GET,/login,200,358,sess-0308
+API,2026-01-11T12:03:00Z,pagos,PUT,/health,400,319,trace-0309,ok
+ALERT,2026-01-11 12:10:10,auth,error,evento numero 310,host-02
+AUDIT,2026-01-11T12:17:00Z,sofia.lopez,DELETE,/login,10.0.0.2
+BROWSER,2026-01-11 12:24:12,Chrome,GET,/home,404,362,sess-0312
+API,2026-01-11T12:31:00Z,pagos,PUT,/status,503,323,trace-0313,error interno
+ALERT,2026-01-11 12:38:14,auth,error,evento numero 314,host-03
+AUDIT,2026-01-11T12:45:00Z,sofia.lopez,DELETE,/home,10.0.0.6
+BROWSER,2026-01-11 12:52:16,Chrome,GET,/charge,200,366,sess-0316
+API,2026-01-11T12:59:00Z,pagos,PUT,/users,201,327,trace-0317,ok
+ALERT,2026-01-11 13:06:18,auth,error,evento numero 318,host-01
+AUDIT,2026-01-11T13:13:00Z,sofia.lopez,DELETE,/charge,10.0.0.10
+BROWSER,2026-01-12 13:20:20,Chrome,GET,/login,401,370,sess-0320
+API,2026-01-12T13:27:00Z,pagos,PUT,/health,500,331,trace-0321,error interno
+ALERT,2026-01-12 13:34:22,auth,error,evento numero 322,host-02
+AUDIT,2026-01-12T13:41:00Z,sofia.lopez,DELETE,/login,10.0.0.4
+BROWSER,2026-01-12 13:48:24,Chrome,GET,/home,200,374,sess-0324
+API,2026-01-12T13:55:00Z,pagos,PUT,/status,200,335,trace-0325,ok
+ALERT,2026-01-12 14:02:26,auth,error,evento numero 326,host-03
+AUDIT,2026-01-12T14:09:00Z,sofia.lopez,DELETE,/home,10.0.0.8
+BROWSER,2026-01-12 14:16:28,Chrome,GET,/charge,400,378,sess-0328
+API,2026-01-12T14:23:00Z,pagos,PUT,/users,404,339,trace-0329,ok
+ALERT,2026-01-12 14:30:30,auth,error,evento numero 330,host-01
+AUDIT,2026-01-12T14:37:00Z,sofia.lopez,DELETE,/charge,10.0.0.2
+BROWSER,2026-01-12 14:44:32,Chrome,GET,/login,503,382,sess-0332
+API,2026-01-12T14:51:00Z,pagos,PUT,/health,200,343,trace-0333,ok
+ALERT,2026-01-12 14:58:34,auth,error,evento numero 334,host-02
+AUDIT,2026-01-12T15:05:00Z,sofia.lopez,DELETE,/login,10.0.0.6
+BROWSER,2026-01-12 15:12:36,Chrome,GET,/home,201,386,sess-0336
+API,2026-01-12T15:19:00Z,pagos,PUT,/status,401,347,trace-0337,ok
+ALERT,2026-01-12 15:26:38,auth,error,evento numero 338,host-03
+AUDIT,2026-01-12T15:33:00Z,sofia.lopez,DELETE,/home,10.0.0.10
+BROWSER,2026-01-12 15:40:40,Chrome,GET,/charge,500,390,sess-0340
+API,2026-01-12T15:47:00Z,pagos,PUT,/users,200,351,trace-0341,ok
+ALERT,2026-01-12 15:54:42,auth,error,evento numero 342,host-01
+AUDIT,2026-01-12T16:01:00Z,sofia.lopez,DELETE,/charge,10.0.0.4
+BROWSER,2026-01-12 16:08:44,Chrome,GET,/login,200,394,sess-0344
+API,2026-01-12T16:15:00Z,pagos,PUT,/health,400,355,trace-0345,ok
+ALERT,2026-01-12 16:22:46,auth,error,evento numero 346,host-02
+AUDIT,2026-01-12T16:29:00Z,sofia.lopez,DELETE,/login,10.0.0.8
+BROWSER,2026-01-12 16:36:48,Chrome,GET,/home,404,398,sess-0348
+API,2026-01-12T16:43:00Z,pagos,PUT,/status,503,359,trace-0349,error interno
+ALERT,2026-01-12 16:50:50,auth,error,evento numero 350,host-03
+AUDIT,2026-01-12T16:57:00Z,sofia.lopez,DELETE,/home,10.0.0.2
+BROWSER,2026-01-12 17:04:52,Chrome,GET,/charge,200,402,sess-0352
+API,2026-01-12T17:11:00Z,pagos,PUT,/users,201,363,trace-0353,ok
+ALERT,2026-01-12 17:18:54,auth,error,evento numero 354,host-01
+AUDIT,2026-01-12T17:25:00Z,sofia.lopez,DELETE,/charge,10.0.0.6
+BROWSER,2026-01-12 17:32:56,Chrome,GET,/login,401,406,sess-0356
+API,2026-01-12T17:39:00Z,pagos,PUT,/health,500,367,trace-0357,error interno
+ALERT,2026-01-12 17:46:58,auth,error,evento numero 358,host-02
+AUDIT,2026-01-12T17:53:00Z,sofia.lopez,DELETE,/login,10.0.0.10
+BROWSER,2026-01-12 18:00:00,Chrome,GET,/home,200,410,sess-0360
+API,2026-01-12T18:07:00Z,pagos,PUT,/status,200,371,trace-0361,ok
+ALERT,2026-01-12 18:14:02,auth,error,evento numero 362,host-03
+AUDIT,2026-01-12T18:21:00Z,sofia.lopez,DELETE,/home,10.0.0.4
+BROWSER,2026-01-12 18:28:04,Chrome,GET,/charge,400,414,sess-0364
+API,2026-01-12T18:35:00Z,pagos,PUT,/users,404,375,trace-0365,ok
+ALERT,2026-01-12 18:42:06,auth,error,evento numero 366,host-01
+AUDIT,2026-01-12T18:49:00Z,sofia.lopez,DELETE,/charge,10.0.0.8
+BROWSER,2026-01-12 18:56:08,Chrome,GET,/login,503,418,sess-0368
+API,2026-01-12T19:03:00Z,pagos,PUT,/health,200,379,trace-0369,ok
+ALERT,2026-01-12 19:10:10,auth,error,evento numero 370,host-02
+AUDIT,2026-01-12T19:17:00Z,sofia.lopez,DELETE,/login,10.0.0.2
+BROWSER,2026-01-12 19:24:12,Chrome,GET,/home,201,422,sess-0372
+API,2026-01-12T19:31:00Z,pagos,PUT,/status,401,383,trace-0373,ok
+ALERT,2026-01-12 19:38:14,auth,error,evento numero 374,host-03
+AUDIT,2026-01-12T19:45:00Z,sofia.lopez,DELETE,/home,10.0.0.6
+BROWSER,2026-01-12 19:52:16,Chrome,GET,/charge,500,426,sess-0376
+API,2026-01-12T19:59:00Z,pagos,PUT,/users,200,387,trace-0377,ok
+ALERT,2026-01-12 20:06:18,auth,error,evento numero 378,host-01
+AUDIT,2026-01-12T20:13:00Z,sofia.lopez,DELETE,/charge,10.0.0.10
+BROWSER,2026-01-12 20:20:20,Chrome,GET,/login,200,430,sess-0380
+API,2026-01-12T20:27:00Z,pagos,PUT,/health,400,391,trace-0381,ok
+ALERT,2026-01-12 20:34:22,auth,error,evento numero 382,host-02
+AUDIT,2026-01-12T20:41:00Z,sofia.lopez,DELETE,/login,10.0.0.4
+BROWSER,2026-01-12 20:48:24,Chrome,GET,/home,404,434,sess-0384
+API,2026-01-12T20:55:00Z,pagos,PUT,/status,503,395,trace-0385,error interno
+ALERT,2026-01-12 21:02:26,auth,error,evento numero 386,host-03
+AUDIT,2026-01-12T21:09:00Z,sofia.lopez,DELETE,/home,10.0.0.8
+BROWSER,2026-01-12 21:16:28,Chrome,GET,/charge,200,438,sess-0388
+API,2026-01-12T21:23:00Z,pagos,PUT,/users,201,399,trace-0389,ok
+ALERT,2026-01-12 21:30:30,auth,error,evento numero 390,host-01
+AUDIT,2026-01-12T21:37:00Z,sofia.lopez,DELETE,/charge,10.0.0.2
+BROWSER,2026-01-12 21:44:32,Chrome,GET,/login,401,442,sess-0392
+API,2026-01-12T21:51:00Z,pagos,PUT,/health,500,403,trace-0393,error interno
+ALERT,2026-01-12 21:58:34,auth,error,evento numero 394,host-02
+AUDIT,2026-01-12T22:05:00Z,sofia.lopez,DELETE,/login,10.0.0.6
+BROWSER,2026-01-12 22:12:36,Chrome,GET,/home,200,446,sess-0396
+API,2026-01-12T22:19:00Z,pagos,PUT,/status,200,407,trace-0397,ok
+ALERT,2026-01-12 22:26:38,auth,error,evento numero 398,host-03
+AUDIT,2026-01-12T22:33:00Z,sofia.lopez,DELETE,/home,10.0.0.10
+BROWSER,2026-01-10 00:00:00,Chrome,GET,/home,200,50,sess-0000
+ALERT,2026-01-10 17:30:30,auth,error,evento numero 150,host-01
+LINEA ROTA SIN FORMATO
+API,fecha-invalida,api-v1,GET,/users,200,55,t,x
+BROWSER,2026-01-10 99:99:99,Chrome,GET,/h,200,10,s9
