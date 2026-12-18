@@ -63,6 +63,9 @@ TP-final-Log-Sense/
 ├── install.sh               # Instalación en EC2 (verifica Python >= 3.11)
 ├── start_service.sh         # Corrida de extremo a extremo en el servidor
 ├── DESPLIEGUE_AWS.md        # Guía de despliegue en EC2
+├── ver_estado.py           # Inspecciona el snapshot logs.db
+├── ver_arbol.py            # Imprime el árbol y genera arbol.svg
+├── UML.md                  # Diagramas UML (Mermaid, se ven en GitHub)
 ├── load_test.py             # Prueba de carga (1k a 100k registros)
 ├── logs.db                  # Snapshot persistido (se genera al guardar)
 └── README.md

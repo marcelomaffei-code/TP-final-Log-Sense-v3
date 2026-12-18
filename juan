@@ -1,0 +1,13 @@
+timestamp,origen,servicio,navegador,metodo_http,endpoint,codigo_estado,tiempo_respuesta,latencia,session_id,trace_id,severidad,mensaje,host,usuario,accion,objetivo,direccion_ip
+2026-01-10T08:00:01Z,Browser,,Chrome,GET,/home,200,120.0,,sess-001,,,,,,,,
+2026-01-10T08:00:05Z,Browser,,Firefox,POST,/login,401,340.0,,sess-002,,,,,,,,
+2026-01-10T08:01:00Z,API,API_V1,,GET,/users,200,,55.0,,trace-aaa,,consulta usuarios,,,,,
+2026-01-10T08:01:30Z,API,API_V1,,POST,/users,500,,812.0,,trace-bbb,,error interno db,,,,,
+2026-01-10T08:02:00Z,Alert,PAGOS,,,,,,,,,CRITICAL,caida del servicio,host-01,,,,
+2026-01-10T08:03:00Z,Alert,PAGOS,,,,,,,,,WARNING,latencia elevada,host-02,,,,
+2026-01-10T08:04:00Z,Audit,,,,,,,,,,,,,maria.garcia,LOGIN,app-web,10.0.0.5
+2026-01-10T08:05:00Z,Audit,,,,,,,,,,,,,admin,DELETE,/tmp/logs,10.0.0.1
+2026-01-10T08:10:00Z,Browser,,Safari,GET,/status,503,900.0,,sess-009,,,,,,,,
+2026-01-11T09:00:00Z,API,API_V1,,GET,/health,200,,12.0,,trace-ddd,,ok,,,,,
+2026-01-11T09:30:00Z,Alert,MONITOREO,,,,,,,,,ERROR,cpu al 100%,host-03,,,,
+2026-01-11T10:00:00Z,Audit,,,,,,,,,,,,,juan.perez,EXPORT,reportes,10.0.0.7
